@@ -1,0 +1,114 @@
+/* ui-da7.css — DA v7 passe 06 « interface » (Design & 3D, 25.11.2026).
+   Feuille de SURCHARGE à charger APRÈS le <style> principal de index.html.
+   Règle : uniquement couleurs / fonds / ombres / textures. AUCUNE largeur, hauteur, marge, padding,
+   épaisseur de bordure, police ou taille de police n'est modifiée → zones de texte et boîtes identiques.
+   Matières : bois peint usé (ui-bois-da7.webp, dérivé CC0 Poly Haven brown_planks_04), papier givré
+   (ui-givre-da7.webp, procédural), fer forgé (dégradés), émail rouge chaud, émail vert, laiton patiné. */
+
+/* ---------- palette ---------- */
+:root{
+  --u-iron-1:#3a3c40; --u-iron-2:#1d1e21; --u-iron-rim:rgba(214,224,236,.26);
+  --u-wood-ring:#4a2e1a; --u-wood-mid:#86583a; --u-wood-base:#331f11;
+  --u-brass-1:#d8b77a; --u-brass-2:#9c7743; --u-brass-3:#6e5129;
+  --u-red-1:#c9433d; --u-red-2:#9c1f22; --u-red-o:#4d0b0f;
+  --u-paper:#fbf6ea; --u-paper-2:#eadcbc;
+  --hud-bg:linear-gradient(180deg,rgba(52,54,58,.92),rgba(26,27,30,.90));
+}
+
+/* ---------- barre du bas : bois peint usé + filet laiton ---------- */
+#tabbar{
+  background:
+    linear-gradient(180deg,rgba(255,232,196,.10),rgba(255,232,196,0) 22%,rgba(0,0,0,0) 60%,rgba(12,6,2,.38)) 0 14px/100% calc(100% - 14px) no-repeat,
+    url(ui-bois-da7.webp) 0 14px/256px calc(100% - 14px) repeat-x,
+    linear-gradient(180deg,rgba(0,0,0,0) 0 21%,#4a2e1a 21%) ;
+}
+#tabbar::before{background:linear-gradient(90deg,var(--u-brass-3),var(--u-brass-1) 30%,var(--u-brass-2) 55%,var(--u-brass-1) 80%,var(--u-brass-3));box-shadow:0 1px 0 rgba(10,5,2,.55)}
+#tabbar b{color:#f6e7cf;text-shadow:0 1px 0 #1a0d05,0 0 3px rgba(0,0,0,.55)}
+#tabbar button.on{background:radial-gradient(ellipse 60% 70% at 50% 100%,rgba(255,214,150,.26),rgba(255,214,150,0))}
+#tabbar button.big::before{background:radial-gradient(circle at 50% 32%,#a9d98a,#4f9a3c 55%,#2c6b25 100%);border-color:#efe9dc;box-shadow:0 0 0 2px #163d12,inset 0 2px 2px rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.25),0 4px 8px rgba(0,0,0,.4)}
+#tabbar small{background:linear-gradient(180deg,var(--u-iron-1),var(--u-iron-2));box-shadow:0 0 0 1px var(--u-iron-rim)}
+
+/* ---------- pilules ressources + barre XP : fer forgé ---------- */
+#hud2 .res.pill{border-color:var(--u-iron-rim);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 2px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.35)}
+#hud2 .res.pill .plus{background:linear-gradient(180deg,#e3c27e,#a9802f);border-color:#5a3f12}
+#xpbar{background:linear-gradient(180deg,#17181b,#2c2e32);border-color:#121315;box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 0 0 1px var(--u-iron-rim),0 2px 0 rgba(0,0,0,.35)}
+#xpbar i{background:linear-gradient(180deg,#cdeeff 0,#6cc2ec 45%,#3b78c4 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+
+/* ---------- boutons ronds latéraux : disque givré, cerclage bois usé ---------- */
+#sideR button,#sideL2 button{
+  background:radial-gradient(circle at 50% 30%,#fbfaf7,#ece4d4 62%,#cdbd9c 100%);
+  border-color:#f2eee6;
+  box-shadow:0 0 0 2px var(--u-wood-ring),0 3px 0 2px var(--u-wood-base),inset 0 -3px 5px rgba(90,62,30,.18),0 7px 10px rgba(10,16,30,.28);
+}
+/* plaques sous les boutons : fer forgé */
+.plate,#side small,#sideL small,#sideR small,#sideL2 small,.dock small{
+  background:linear-gradient(180deg,var(--u-iron-1),var(--u-iron-2));border-color:var(--u-iron-rim);
+}
+#sideR.side small{background:linear-gradient(180deg,var(--u-iron-1),var(--u-iron-2))!important}
+
+/* ---------- pastille de notification : émail rouge chaud ---------- */
+.badge{background:radial-gradient(circle at 50% 28%,#d6544a,var(--u-red-2) 72%,#7e1519);border-color:#f3ece2;box-shadow:0 0 0 1.5px var(--u-red-o),inset 0 1px 1px rgba(255,255,255,.35),0 2px 4px rgba(0,0,0,.35);-webkit-text-stroke-color:var(--u-red-o)}
+
+/* ---------- cartes Chapitre / Défi : papier givré, cadre bois usé ---------- */
+#quest2{
+  background:linear-gradient(180deg,rgba(255,253,247,.55),rgba(232,218,186,.55)),url(ui-givre-da7.webp) 0 0/128px 128px,#f4ecd9;
+  border-color:var(--u-wood-ring);
+  box-shadow:inset 0 0 0 2px #9a6c45,inset 0 1px 0 2px rgba(255,255,255,.35),0 3px 0 var(--u-wood-base),0 7px 12px rgba(10,16,30,.28);
+}
+#hqch{
+  background:linear-gradient(180deg,rgba(255,253,247,.55),rgba(232,218,186,.55)),url(ui-givre-da7.webp) 0 0/128px 128px,#f4ecd9;
+  border-color:var(--u-wood-ring);
+  box-shadow:0 3px 0 rgba(30,18,8,.45),0 6px 12px rgba(10,16,30,.25);
+}
+#hqch.ready{background:linear-gradient(180deg,#eef8e6,#cfe8c2);border-color:#24561f}
+#quest2 .tag{background:linear-gradient(180deg,var(--u-red-1),var(--u-red-2));border-color:var(--u-red-o);-webkit-text-stroke-color:var(--u-red-o);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.3)}
+#hqch .tag{background:linear-gradient(180deg,#c99838,#94661a);border-color:#4f3306;-webkit-text-stroke-color:#4f3306;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.3)}
+#quest2 b{color:#4a2a12}
+#quest2 .chap{color:#8f3f1c}
+#hqch .hql,#hqch em{color:#4a2e16}
+#hqch .hqr.ok .hql,#hqch .hqready,#hqch .hqr.ok em{color:#1b6330}
+/* jauges : gorge en fer forgé, remplissage émail */
+#quest2 .qbar,.work .bar{background:linear-gradient(180deg,#1b1a19,#34302c);border-color:var(--u-wood-ring)}
+#quest2 .qbar i,.work .bar i{background:linear-gradient(180deg,#a9dc95,#4c9e48 50%,#2d7a33)}
+.mbar .bar{background:linear-gradient(180deg,#d6c7a6,#e6d9bd)}
+.mbar .bar i{background:linear-gradient(90deg,#64b45a,#2e7d36)}
+#quest2 .claim,#hqch .hqgo{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 50%),linear-gradient(180deg,#4a9139,#23602a);border-color:#0e3410;-webkit-text-stroke-color:#123c13}
+#quest2 .claim{box-shadow:0 3px 0 #1c4f1b}
+#quest2 .qfold{background:rgba(74,46,26,.14)}
+
+/* ---------- boutons : émail (reflet discret au lieu de la bande cartoon) ---------- */
+.btn{--c1:#4a9139;--c2:#23602a;--lip:#184818;--o:#0e3410;
+  background:linear-gradient(180deg,rgba(255,255,255,.2) 0,rgba(255,255,255,.06) 42%,rgba(255,255,255,0) 46%),linear-gradient(180deg,var(--c1),var(--c2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.18),0 4px 0 var(--lip),0 6px 0 var(--o),0 9px 14px rgba(20,12,6,.28)}
+.btn:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 var(--lip),0 2px 0 var(--o)}
+.btn.gold{--c1:#86601a;--c2:#573c07;--lip:#523807;--o:#352303}
+.btn.blue{--c1:#4a7cab;--c2:#27507d;--lip:#1d3d60;--o:#10263f}
+.btn.grey,.btn[disabled]{--c1:#8a8985;--c2:#5e5d5a;--lip:#454441;--o:#2c2b29}
+.btn.red{--c1:var(--u-red-1);--c2:var(--u-red-2);--lip:#6e1216;--o:var(--u-red-o)}
+.x{background:radial-gradient(circle at 50% 30%,#d25a50,var(--u-red-2) 62%,#761317);border-color:#f3ece2;box-shadow:0 0 0 2px var(--u-red-o),0 3px 0 2px var(--u-red-o),0 6px 10px rgba(20,12,6,.35)}
+.x::before,.x::after{background:#f7f1e8;box-shadow:0 1px 0 var(--u-red-o)}
+
+/* ---------- fenêtres (#sheet) et modales (.mcard) : papier givré, cadre bois usé ---------- */
+#sheet,.mcard{
+  background:linear-gradient(180deg,rgba(255,253,247,.50),rgba(236,222,192,.62)),url(ui-givre-da7.webp) 0 0/128px 128px,#f4ecd9;
+  border-color:var(--u-wood-ring);
+  box-shadow:inset 0 0 0 6px var(--u-wood-mid),inset 0 0 0 8px var(--u-wood-ring),0 8px 0 rgba(30,18,8,.45),0 22px 46px rgba(10,6,2,.5);
+}
+#modal.glow .mcard{box-shadow:inset 0 0 0 6px var(--u-wood-mid),inset 0 0 0 8px var(--u-wood-ring),0 8px 0 rgba(30,18,8,.45),0 0 64px 12px rgba(255,205,120,.6)}
+#sheet{background:linear-gradient(180deg,rgba(255,253,247,.50),rgba(236,222,192,.62)),url(ui-givre-da7.webp) 0 0/128px 128px,#f4ecd9!important}
+/* les règles « HUD v2 » du jeu (L.836-843, sans media query) rendent l'en-tête plein écran partout : bandeau navy remplacé par une planche de bois peint ; le titre h2 y est déjà « all:unset » (pas de ruban) → on n'y touche pas */
+#sheet .hd{background:linear-gradient(180deg,rgba(255,232,196,.12),rgba(0,0,0,0) 40%,rgba(12,6,2,.34)),url(ui-bois-da7.webp) 0 0/256px 100% repeat-x,#4a2e1a!important;border-bottom-color:#24150a!important;box-shadow:inset 0 2px 0 rgba(255,225,180,.18),0 2px 8px rgba(0,0,0,.3)!important}
+#sheet .tt small{color:#f0dcb6!important}
+#sheet .acts.sticky{background:linear-gradient(180deg,rgba(240,229,205,0),#efe4cb 30%)}
+#sheet .acts.sticky.foot{background:#efe4cb;border-top-color:#cdb68a}
+.tabs button{background:#d3bf98;color:#5e4024}
+.tabs button.on{background:#f8f1e1;color:#4a2a12}
+.chip{background:#fbf7ee}
+
+/* ---------- bandeau de récompense ---------- */
+#banner .rib{background:linear-gradient(180deg,var(--u-red-1),var(--u-red-2) 62%,#861a1d);border-color:var(--u-red-o);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 0 rgba(20,10,4,.4)}
+#banner b{-webkit-text-stroke-color:var(--u-red-o);text-shadow:0 3px 0 var(--u-red-o)}
+
+/* ---------- dock PC ---------- */
+.dock button{background:radial-gradient(circle at 50% 25%,#fbfaf7,#ece4d4 60%,#d2c3a3);border-color:#9c7a52;box-shadow:inset 0 1px 0 #fff,0 3px 0 #6e4e2c,0 4px 0 2px rgba(30,18,8,.5),0 8px 12px rgba(10,16,30,.28)}
+.dock button.big{background:radial-gradient(circle at 50% 25%,#a9d98a,#4f9a3c 60%,#2c6b25);border-color:#163d12;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #1d521d,0 4px 0 2px rgba(30,18,8,.5),0 8px 12px rgba(10,16,30,.28)}
