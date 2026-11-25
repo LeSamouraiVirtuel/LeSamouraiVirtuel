@@ -25,7 +25,9 @@ RD.now = () => { const t = realNow() - clockOff; return !verified && trust && t 
 class VDate extends RD { constructor(...a){ if (a.length) super(...a); else super(RD.now()); } }
 globalThis.Date = VDate;
 const cheatQ = [];   // alertes relevées avant que le village soit chargé
-function checkClock(){ fetch('version.json?c=' + realNow(), {cache: 'no-store'}).then(r => { const d = Date.parse(r.headers.get('date') || ''); verified = true; if (!d) return;
+// L'adresse est celle du fichier, pas celle de la page : sinon /essais/ demande essais/version.json (404).
+const VER = new URL('../../version.json', import.meta.url);
+function checkClock(){ fetch(VER.href + '?c=' + realNow(), {cache: 'no-store'}).then(r => { const d = Date.parse(r.headers.get('date') || ''); verified = true; if (!d) return;
   const off = realNow() - d; clockOff = Math.abs(off) > 120e3 ? off : 0; try { localStorage.setItem('vdp-off', String(clockOff)); } catch(e){}
   if (Math.abs(off) > 10 * 60e3) cheatQ.push(['horloge', {minutes: Math.round(off / 60e3)}]); }).catch(() => { if (!verified) setTimeout(checkClock, 60e3); }); }
 checkClock();
@@ -87,11 +89,11 @@ async function loadPack(){
   const bitmap = async src => { const r = await fetch(src); if (!r.ok) throw new Error('image ' + src); const bl = await r.blob();
     if (window.createImageBitmap){ try { return await createImageBitmap(bl); } catch(e){} }
     const i = await img(URL.createObjectURL(bl)); return i; };
-  const lazy = (k, m) => { let c = null, busy = false; SPR[k] = {ax: m.ax, ay: m.ay, w: m.w, h: m.h, get canvas(){ if (!c && !busy){ busy = true; bitmap(dir + m.f + q).then(b => { c = b; DIAG.spr[k] = b.width + 'x' + b.height; }).catch(() => { busy = false; }); } return c || {complete: false}; }}; };
+  const lazy = (k, m) => { let c = null, busy = false; SPR[k] = {ax: m.ax, ay: m.ay, w: m.w, h: m.h, sm: m.sm, get canvas(){ if (!c && !busy){ busy = true; bitmap(dir + m.f + q).then(b => { c = b; DIAG.spr[k] = b.width + 'x' + b.height; }).catch(() => { busy = false; }); } return c || {complete: false}; }}; };
   const now0 = keys.filter(eager);
   for (const k of keys) if (!eager(k)) lazy(k, P.spr[k]);
   await Promise.all(now0.map(async k => { const m = P.spr[k], b = await bitmap(dir + m.f + q); DIAG.spr[k] = (b.width || b.naturalWidth) + 'x' + (b.height || b.naturalHeight);
-    SPR[k] = {canvas: b, ax: m.ax, ay: m.ay, w: m.w, h: m.h}; bar(.05 + .9 * ++done / now0.length); }));
+    SPR[k] = {canvas: b, ax: m.ax, ay: m.ay, w: m.w, h: m.h, sm: m.sm}; bar(.05 + .9 * ++done / now0.length); }));
   for (const [k, f] of Object.entries(P.icon)) ICON[k] = dir + f + q;
   for (const [k, f] of Object.entries(P.thumb)) thumbs[k] = dir + f + q;
   portrait = dir + P.portrait + q; buildIcon = dir + P.buildIcon + q;
@@ -122,8 +124,8 @@ const SVGI = {
   pass: svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 20h48v8a5 5 0 0 0 0 10v8H8v-8a5 5 0 0 0 0-10z" fill="#ffd34a" stroke="#2e202c" stroke-width="3" stroke-linejoin="round"/><path d="M22 18l4-8 6 6 6-6 4 8" fill="#e5383b" stroke="#2e202c" stroke-width="3" stroke-linejoin="round"/><path d="M32 25l2.6 5.4 5.9.7-4.4 4 1.2 5.8L32 38l-5.3 2.9 1.2-5.8-4.4-4 5.9-.7z" fill="#e5383b" stroke="#2e202c" stroke-width="1.6"/></svg>`),
 };
 ICON.paper = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2e202c" stroke-width="3" stroke-linejoin="round"><path d="M10 20l34-10 10 34-34 10z" fill="#e5383b"/><path d="M27 15l10 34" stroke="#ffd34a" stroke-width="6"/><path d="M27 15l10 34" fill="none"/><path d="M16 37l34-10" stroke="#ffd34a" stroke-width="6"/></g><path d="M18 24l4 1M40 18l3 2M44 40l2 3M22 46l3-1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="31" r="6" fill="#ffd34a" stroke="#2e202c" stroke-width="3"/></svg>`);
-ICON.ice = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#1d2b4a" stroke-width="3" stroke-linejoin="round"><path d="M20 52 12 30l8-16 8 16z" fill="#7fd3ff"/><path d="M44 54 34 26l10-20 10 20z" fill="#a9e6ff"/><path d="M32 58 24 34l8-14 8 14z" fill="#4fb4f5"/></g><path d="M40 12l-4 10M18 20l-3 7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="58" rx="22" ry="3" fill="#1d2b4a" opacity=".25"/></svg>`);
-ICON.cookies = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="33" r="26" fill="#2e202c"/><circle cx="32" cy="31" r="23" fill="#c8793a"/><circle cx="32" cy="31" r="23" fill="none" stroke="#e9a35f" stroke-width="3" stroke-dasharray="4 5"/><circle cx="32" cy="31" r="18" fill="#b5652c"/><circle cx="25" cy="26" r="3.2" fill="#fff6e8"/><circle cx="39" cy="25" r="3.2" fill="#fff6e8"/><circle cx="33" cy="35" r="3.2" fill="#ff4d6a"/><circle cx="24" cy="38" r="2.6" fill="#7ad36b"/><circle cx="41" cy="38" r="2.6" fill="#fff6e8"/><path d="M14 22a20 20 0 0 1 14-12" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`);
+if (!ICON.ice) ICON.ice = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#1d2b4a" stroke-width="3" stroke-linejoin="round"><path d="M20 52 12 30l8-16 8 16z" fill="#7fd3ff"/><path d="M44 54 34 26l10-20 10 20z" fill="#a9e6ff"/><path d="M32 58 24 34l8-14 8 14z" fill="#4fb4f5"/></g><path d="M40 12l-4 10M18 20l-3 7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="58" rx="22" ry="3" fill="#1d2b4a" opacity=".25"/></svg>`);
+if (!ICON.cookies) ICON.cookies = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="33" r="26" fill="#2e202c"/><circle cx="32" cy="31" r="23" fill="#c8793a"/><circle cx="32" cy="31" r="23" fill="none" stroke="#e9a35f" stroke-width="3" stroke-dasharray="4 5"/><circle cx="32" cy="31" r="18" fill="#b5652c"/><circle cx="25" cy="26" r="3.2" fill="#fff6e8"/><circle cx="39" cy="25" r="3.2" fill="#fff6e8"/><circle cx="33" cy="35" r="3.2" fill="#ff4d6a"/><circle cx="24" cy="38" r="2.6" fill="#7ad36b"/><circle cx="41" cy="38" r="2.6" fill="#fff6e8"/><path d="M14 22a20 20 0 0 1 14-12" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`);
 $('#h-coins img').src = ICON.coins; $('#h-avatar').src = portrait; $('#i-village').src = thumbs.santa;
 for (const im of document.querySelectorAll('.resimg')) im.src = ICON[im.dataset.r];
 $('#i-orders').src = thumbs.orders; $('#i-daily').src = thumbs.gifts; $('#i-album').src = ICON.train; $('#i-advent').src = ICON.bell; $('#i-games').src = ICON.mg_sleigh; $('#i-parcels').src = thumbs.gifts; ICON.parcel = thumbs.gifts; $('#i-shop').src = SVGI.shop; $('#i-missions').src = SVGI.missions; $('#i-pass').src = SVGI.pass; $('#i-market').src = thumbs.letters; $('#i-barn').src = thumbs.storage; $('#i-build').src = buildIcon;
@@ -137,48 +139,58 @@ const saved = T.loadTown();
 let S = saved || T.newTown();
 function flag(kind, data = {}){ if (S.testEditeur) return;   // village « test éditeur » : jamais d'alerte
   S.flagT ||= {}; if (Date.now() - (S.flagT[kind] || 0) < 864e5) return; S.flagT[kind] = Date.now(); S.flags ||= {}; S.flags[kind] = (S.flags[kind] || 0) + 1; T.logEv(S, 'anomalie', {kind, ...data}); try { TR.ev('anomalie', {kind, ...data}); } catch(e){} }
-{ // valeurs impossibles (sauvegarde modifiée à la main) : corrigées, et notées en silence pour le tableau de bord
-  for (const k of [...T.RES, 'stars', 'xp']) if (!Number.isFinite(+S[k]) || S[k] < 0){ flag('valeur', {k, v: String(S[k]).slice(0, 20)}); S[k] = 0; }
-  // étoiles : au plus ce qu'un joueur peut gagner à son niveau + ce qu'il a acheté (large marge) ; au-delà de 10 fois, ramenées
-  const bought = (S.log?.ev || []).filter(e => e[1] === 'iap').reduce((a, e) => a + (T.SHOP.find(x => x.k === e[2].k)?.stars || M.IAP[e[2].k]?.give?.stars || M.PACKS?.[e[2].k]?.give?.stars || 0), 0);
-  const plaus = 3000 + 250 * (S.lvl || 1) + bought * 1.1;
-  if (S.stars > plaus){ flag('etoiles', {n: S.stars, plausible: Math.round(plaus)}); if (S.stars > plaus * 10){ flag('etoiles_ramenees', {avant: S.stars, apres: Math.round(plaus)}); S.stars = Math.round(plaus); } }
-  // Maison et bâtiments : cohérents avec le niveau du joueur et le temps écoulé depuis la création du village (signalé, jamais retiré)
+{ // valeurs impossibles (sauvegarde modifiée à la main) : ramenées au plafond de l'économie, et notées en silence
+  T.sanitizeTown(S, (kind, data) => flag(kind, data));
+  // Maison trop en avance sur le niveau ou sur le temps : signalé, jamais retiré (un test peut accélérer)
   const hq = T.hqLv(S), age = (Date.now() - (S.created || Date.now())) / 1000;
   let need = 0; for (let l = 2; l <= hq; l++) need += T.upTime('santa', l);
   if (hq > (S.lvl || 1) + 3) flag('maison_niveau', {maison: hq, niveau: S.lvl});
   if (hq >= 8 && age < need / 2 * .5) flag('maison_trop_vite', {maison: hq, jours: +(age / 864e2).toFixed(1), minimum: +(need / 2 / 864e2).toFixed(1)});
-  const cap = T.maxLv(S); for (const o of S.objs) if (o.lv && T.BUILDINGS[o.type]?.kind !== 'hq' && o.lv > cap + 1){ flag('batiment_niveau', {type: o.type, lv: o.lv, max: cap}); break; }
-  if ((S.lvl || 1) > 300 || !Number.isFinite(+S.lvl)){ flag('niveau', {n: S.lvl}); S.lvl = Math.min(300, Math.max(1, +S.lvl || 1)); }
   const t = Date.now(); if (S.maxT && t < S.maxT - 10 * 60e3) flag('horloge_arriere', {minutes: Math.round((S.maxT - t) / 60e3)});
 }
 setInterval(() => { while (cheatQ.length) flag(...cheatQ.shift()); S.maxT = Math.max(S.maxT || 0, Date.now()); }, 5000);
 let saveLock = T.localTooNew;   // sauvegarde d'une version plus récente du jeu : on ne l'écrase jamais
 if (T.localTooNew) setTimeout(() => { try { toast('Ton village vient d’une version plus récente du jeu : mise à jour en cours…'); } catch(e){} checkUpdate?.(); }, 1500);
 const save = () => { if (!saveLock) T.saveTown(S); };
-let actx = null;
+// SON : tout passe par un volume général (master) ; la musique a son propre bus, débranché d'un coup quand on la coupe.
+// Avant : « Couper » laissait jouer les ~80 notes déjà programmées du morceau (jusqu'à 15 s), et la relancer doublait la musique.
+// Le choix est aussi gardé sur l'appareil (vdp-son) : une sauvegarde en ligne rechargée ne le remet plus à zéro.
+let actx = null, master = null, musicBus = null;
+try { const p = JSON.parse(localStorage.getItem('vdp-son') || 'null'); if (p){ S.mute = !!p.mute; S.noMusic = !!p.noMusic; } } catch(e){}
+function audio(){
+  if (!actx){ actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = S.mute ? 0 : 1; master.connect(actx.destination); }
+  return actx;
+}
+function setSound(mute, noMusic){
+  S.mute = !!mute; S.noMusic = !!noMusic;
+  try { localStorage.setItem('vdp-son', JSON.stringify({mute: S.mute, noMusic: S.noMusic})); } catch(e){}
+  if (master) try { master.gain.cancelScheduledValues(actx.currentTime); master.gain.value = S.mute ? 0 : 1; master.gain.setValueAtTime(S.mute ? 0 : 1, actx.currentTime); } catch(e){}
+  if (S.mute || S.noMusic) musicStop(); else music();
+}
 function tone(f, d = .12, type = 'sine', v = .06, when = 0){
   if (S.mute) return;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch(e){}
+  try { audio(); const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .02); } catch(e){}
 }
 // Musique d'ambiance : « Jingle Bells » (domaine public), boîte à musique douce, en boucle. Réglage « Musique » dans le profil.
 const SONG = 'E4 E4 E2 E4 E4 E2 E4 G4 C4 D4 E1 F4 F4 F4 F4 F4 E4 E4 E4 E4 D4 D4 E4 D2 G2 E4 E4 E2 E4 E4 E2 E4 G4 C4 D4 E1 F4 F4 F4 F4 F4 E4 E4 E4 G4 G4 F4 D4 C1 R2'.split(' ');
 const NOTE = {C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77};
 let musicOn = false, musicT = 0;
 function music(){
-  if (musicOn || S.mute || S.noMusic) return; musicOn = true;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if (musicOn || S.mute || S.noMusic) return;
+  try { audio(); } catch(e){ return; }
+  musicOn = true; const bus = musicBus = actx.createGain(); bus.connect(master);
   const beat = .26; let t = actx.currentTime + .3;
   const play = () => {
-    if (!musicOn) return;
+    if (!musicOn || bus !== musicBus) return;
     for (const n of SONG){ const d = beat * 4 / +n.slice(1); if (n[0] !== 'R'){ const f = NOTE[n[0]] / 2;
-      for (const [m, v] of [[1, .035], [2, .012]]){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d * 1.6); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d * 1.7); } }
+      for (const [m, v] of [[1, .035], [2, .012]]){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d * 1.6); o.connect(g).connect(bus); o.start(t); o.stop(t + d * 1.7); } }
       t += d; }
     musicT = setTimeout(play, (t - actx.currentTime - 1) * 1000);
   };
   play();
 }
-function musicStop(){ musicOn = false; clearTimeout(musicT); }
+function musicStop(){ musicOn = false; clearTimeout(musicT); if (musicBus){ try { musicBus.gain.setValueAtTime(0, actx.currentTime); musicBus.disconnect(); } catch(e){} musicBus = null; } }
+document.addEventListener('visibilitychange', () => { if (!actx) return; if (document.hidden) actx.suspend?.().catch(() => {}); else actx.resume?.().catch(() => {}); });
 addEventListener('pointerdown', () => { if (actx?.state === 'suspended') actx.resume(); music(); });
 const sfx = {tap: () => tone(740, .06, 'sine', .04), pop: () => tone(880, .08, 'triangle', .05), collect: () => { tone(988, .1, 'triangle', .05); tone(1319, .14, 'triangle', .05, .06); }, err: () => tone(160, .16, 'sawtooth', .02), level: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .28, 'triangle', .06, i * .08)), build: () => { tone(330, .1, 'square', .03); tone(523, .2, 'triangle', .05, .1); }};
 
@@ -186,6 +198,8 @@ const sfx = {tap: () => tone(740, .06, 'sine', .04), pop: () => tone(880, .08, '
    CAMÉRA & CANVAS
    ===================================================================== */
 const cv = $('#c'), ctx = cv.getContext('2d');
+// une image cassée (fichier pas arrivé : réseau coupé, serveur saturé) faisait planter drawImage → l'image du jeu s'arrêtait à chaque trame ; on la saute
+{ const di = ctx.drawImage.bind(ctx); ctx.drawImage = (im, ...a) => { if (im instanceof HTMLImageElement && (!im.complete || !im.naturalWidth)) return; di(im, ...a); }; }
 let W = 0, H = 0;
 const cam = {x: 0, y: 0, z: 1};
 // Plein écran sur l'écran d'accueil (iPhone) : la vraie taille arrive parfois après le lancement ; on prend la plus grande
@@ -209,11 +223,14 @@ cv.addEventListener('contextlost', e => e.preventDefault()); cv.addEventListener
 const iso = (tx, ty) => ({x: (tx - ty) * TW / 2, y: (tx + ty) * TH / 2});
 const toScreen = (tx, ty) => { const p = iso(tx, ty); return {x: (p.x - cam.x) * cam.z + W / 2, y: (p.y - cam.y) * cam.z + H / 2}; };
 function toTile(sx, sy){ const wx = (sx - W / 2) / cam.z + cam.x, wy = (sy - H / 2) / cam.z + cam.y; return {x: wy / TH + wx / TW, y: wy / TH - wx / TW}; }
-function centerOn(tx, ty){ const p = iso(tx, ty); cam.x = p.x; cam.y = p.y; glide = null; }
+// DA v6 (TEST) : sur téléphone, la caméra vise 18 px à droite du point voulu : la scène se cale dans la zone libre à gauche
+// de la colonne de boutons (Colis et Plus mordaient sur le dôme du Bureau des lettres)
+const sideOff = z => W < 600 ? 18 / z : 0;
+function centerOn(tx, ty){ const p = iso(tx, ty); cam.x = p.x + sideOff(cam.z); cam.y = p.y; glide = null; }
 /* Caméra qui glisse (comme Township) : accélère, voyage, puis ralentit en arrivant. Durée selon la distance. */
 let glide = null, tutoHold = 0;
 function panTo(tx, ty, opt = {}){
-  const p = iso(tx, ty), dx = p.x - cam.x, dy = p.y - cam.y, dist = Math.hypot(dx, dy) * cam.z;
+  const p = iso(tx, ty); p.x += sideOff(opt.zoom ?? cam.z); const dx = p.x - cam.x, dy = p.y - cam.y, dist = Math.hypot(dx, dy) * cam.z;
   if (dist < 4){ opt.done?.(); return 0; }
   const ms = opt.ms ?? Math.max(650, Math.min(1700, 550 + dist * 1.4));
   glide = {x0: cam.x, y0: cam.y, x1: p.x, y1: p.y, z0: cam.z, z1: opt.zoom ?? cam.z, t0: performance.now(), ms, done: opt.done};
@@ -251,6 +268,11 @@ let snowPat = (() => {
 // (le village en grand et flou). On la fige en ImageBitmap, et on peut basculer sur un sol uni.
 let plainGround = false; try { plainGround = localStorage.getItem('vdp-plain') === '1'; } catch(e){}
 if (window.createImageBitmap) createImageBitmap(snowCv).then(b => { snowPat = ctx.createPattern(b, 'repeat'); snowCv.width = snowCv.height = 1; }).catch(() => {});
+// DA v7 (local) : sol de neige tassée réaliste (Design & 3D, texture CC0 Poly Haven snow_02) si le pack le fournit ; sinon le motif dessiné ci-dessus
+(async () => { try { const r = await fetch(ROOT + 'assets/pack/pack.json', {cache: 'no-cache'}); const P = await r.json(); if (!P.sol) return;
+  const bl = await (await fetch(ROOT + 'assets/pack/' + P.sol + '?v=' + P.v)).blob(); const im = await createImageBitmap(bl);
+  const c = document.createElement('canvas'); c.width = c.height = PAT; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, PAT, PAT);
+  const b = await createImageBitmap(c); snowPat = ctx.createPattern(b, 'repeat'); c.width = c.height = 1; } catch(e){} })();
 
 /* =====================================================================
    RÈGLES APPLIQUÉES (actions du joueur)
@@ -263,6 +285,8 @@ function spriteKey(o){
   if (o.type === 'path') return ['b:path', 'b:path2', 'b:path3'][(o.x * 7 + o.y * 13) % 3];
   if (o.wild) return (o.x + o.y) % 3 ? 'b:wildtree' : 'b:wildtree2';
   if (o.type === 'santa'){ const k = `b:santa:${tierOf(o.lv || 1)}`, sk = M.skinState(S).house, kk = k + '@' + sk; if (sk !== 'classic' && SPR[kk] && SPR[kk].canvas && SPR[kk].canvas.complete !== false) return kk; return k; }
+  // DA v5 (TEST) : 3 modèles de chalet, choisis par l'id du chalet ; sans variante dans le pack, chalet de base
+  if (o.type === 'cabin'){ const k = `b:cabin:${tierOf(o.lv || 1)}`, v = [...String(o.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3; return v && SPR[k + '~' + (v + 1)] ? k + '~' + (v + 1) : k; }
   if (T.isUpgradable(B(o))) return `b:${o.type}:${tierOf(o.lv || 1)}`;
   return 'b:' + o.type;
 }
@@ -383,6 +407,20 @@ function objScreenRect(o){
   const spr = SPR[spriteKey(o)], b = B(o), c = toScreen(o.x + b.w / 2, o.y + b.h / 2);
   return {left: c.x - spr.ax * cam.z, top: c.y - spr.ay * cam.z, width: spr.w * cam.z, height: spr.h * cam.z, cx: c.x, cy: c.y};
 }
+/** Placement case par case : 'ok', 'off' (hors du terrain ouvert), 'occ' (occupée par un objet qu'on ne peut pas ranger), 'gap' (marge d'un bâtiment). */
+function placeCheck(type, x, y, ignore){
+  const b = BUILDINGS[type], big = !['deco', 'path'].includes(b.kind), cells = []; let why = '';
+  for (let i = 0; i < b.w; i++) for (let j = 0; j < b.h; j++){
+    const tx = x + i, ty = y + j; let st = 'ok';
+    if (tx < 0 || ty < 0 || tx >= T.MAP || ty >= T.MAP || !S.chunks.includes(`${Math.floor(tx / T.CHUNK)},${Math.floor(ty / T.CHUNK)}`)){ st = 'off'; why ||= 'Hors du terrain ouvert'; }
+    else { const hit = S.objs.find(o => o !== ignore && tx >= o.x && tx < o.x + B(o).w && ty >= o.y && ty < o.y + B(o).h && !(big && clearable(o)));
+      if (hit){ st = 'occ'; why ||= `Case occupée : ${hit.wild ? 'sapin' : B(hit).name}`; }
+      else if (big){ const near = S.objs.find(o => { if (o === ignore || !T.isBld(o)) return false; const ob = B(o), g = T.gapOf(b, ob); return tx >= o.x - g && tx < o.x + ob.w + g && ty >= o.y - g && ty < o.y + ob.h + g; });
+        if (near){ st = 'gap'; why ||= `Trop près : ${B(near).name} (laisse ${T.gapOf(b, B(near))} case libre autour)`; } } }
+    cells.push({x: tx, y: ty, s: st});
+  }
+  return {ok: cells.every(c => c.s === 'ok'), cells, why};
+}
 function fits(type, x, y, ignore){
   const b = BUILDINGS[type];
   for (let i = 0; i < b.w; i++) for (let j = 0; j < b.h; j++){
@@ -419,7 +457,9 @@ function zoneGround(cx, cy, z){
     const lx = X + 5.5, ly = Y + 5.5;
     isoBlob(lx, ly, 3.1, 'rgba(255,255,255,.9)'); isoBlob(lx, ly, 2.8, '#9fd6f5'); isoBlob(lx - .4, ly - .4, 2.1, '#c4e8fb');
     { const h = toScreen(lx + .6, ly + .6), z = cam.z; ctx.fillStyle = '#1f4a7a'; ctx.beginPath(); ctx.ellipse(h.x, h.y, 14 * z, 7 * z, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * z; ctx.stroke();
-      if (z > .5){ ctx.font = `600 ${Math.round(12 * Math.min(1.3, z))}px Fredoka, sans-serif`; const tw = ctx.measureText('Pêche').width + 14; ctx.fillStyle = 'rgba(18,22,44,.8)'; ctx.beginPath(); ctx.roundRect(h.x - tw / 2, h.y + 10 * z, tw, 18, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Pêche', h.x, h.y + 10 * z + 9); ctx.textBaseline = 'alphabetic'; } }
+      // Claude 25/11 (test de lisibilité v7k) : l'étiquette « Pêche » n'est plus peinte ici, au sol (sous les bulles et sous le voile du ciel : cachée par une bulle et pâlie sur PC) ;
+      // on note sa place, et elle passe par labelSpot avec les autres étiquettes (voir lakeLabels plus bas)
+      if (z > .5) lakeSpots.push({x: h.x, y: h.y + 10 * z + 9}); }
     ctx.globalAlpha = .7; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * cam.z; for (let i = 0; i < 3; i++){ const a = toScreen(lx - 1.6 + i * .9, ly - .3 - i * .5), b = toScreen(lx - .9 + i * .9, ly - 1 - i * .5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } ctx.globalAlpha = 1;
   } else if (z.feat === 'gems' || z.feat === 'aurora' || z.feat === 'candy'){
     for (let i = 0; i < 12; i++){
@@ -441,6 +481,22 @@ function diamond(x, y, w, h, fill, stroke){
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
   if (fill){ ctx.fillStyle = fill; ctx.fill(); } if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
 }
+// DA v7 lisibilité (local) : la forêt du décor est voilée par une brume d'hiver (couleur ciel #CFE0F2) et un peu plus petite,
+// plus encore loin du village : elle reste un décor et ne vole plus le regard aux bâtiments et aux étiquettes (point 4 du Chef, 24/11 23:54)
+const hazeCache = {};
+function hazed(key, k){
+  const s = SPR[key], id = key + k; if (!s || s.canvas.complete === false || s.canvas.naturalWidth === 0) return null;
+  if (hazeCache[id]?.src === s.canvas) return hazeCache[id].c;
+  const w = s.canvas.naturalWidth || s.canvas.width, h = s.canvas.naturalHeight || s.canvas.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.filter = `saturate(${1 - k * 1.4})`; x.drawImage(s.canvas, 0, 0); x.filter = 'none';
+  x.globalCompositeOperation = 'source-atop'; x.globalAlpha = k; x.fillStyle = '#CFE0F2'; x.fillRect(0, 0, w, h);
+  hazeCache[id] = {src: s.canvas, c}; return c;
+}
+function drawForest(key, cx, cy, near){
+  const s = SPR[key]; if (!s) return; const k = near ? .10 : .18,   /* DA v7b : forêt réaliste déjà désaturée → voile plus léger */ sc = near ? .9 : .84, c0 = hazed(key, k); if (!c0) return drawSprite(key, cx, cy);
+  const z = cam.z * sc, x = cx - s.ax * z, y = cy - s.ay * z + s.ay * (cam.z - z) * .35, w = s.w * z, h = s.h * z;
+  if (x > W || y > H || x + w < 0 || y + h < 0) return; ctx.drawImage(c0, x, y, w, h);
+}
 function drawSprite(key, cx, cy, alpha = 1){
   const s = SPR[key]; if (!s) return;
   // positions alignées sur les pixels de l'écran : pas de flou de rééchantillonnage
@@ -452,10 +508,11 @@ function drawSprite(key, cx, cy, alpha = 1){
   ctx.globalAlpha = 1;
 }
 const bubbleImgs = {};
-const img = url => { if (!bubbleImgs[url]){ const i = new Image(); i.src = url; bubbleImgs[url] = i; } return bubbleImgs[url]; };
-function bubble(cx, cy, key, label){
-  const r = 22 * Math.min(1.2, Math.max(.8, cam.z));
-  ctx.save(); ctx.translate(cx, cy - r - 6 + Math.sin(performance.now() / 300) * 3);
+const img = url => { if (!bubbleImgs[url]){ const i = new Image(); i.onerror = () => setTimeout(() => { if (bubbleImgs[url] === i) delete bubbleImgs[url]; }, 3000); i.src = url; bubbleImgs[url] = i; } return bubbleImgs[url]; };   // image ratée : on réessaie 3 s plus tard
+function bubble(cx, cy, key, label, mini){
+  const r = 22 * Math.min(1.2, Math.max(.8, cam.z)) * (mini ? .62 : 1);
+  hintRects.push({left: cx - r - 2, right: cx + r + (label ? r * .5 : 2), top: cy - r * 2 - 12, bottom: cy + 4});
+  ctx.save(); ctx.translate(cx, cy - r - 6 + (mini ? 0 : Math.sin(performance.now() / 300) * 3));
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, r * .45); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-6, r - 1); ctx.lineTo(0, r + 8); ctx.lineTo(6, r - 1); ctx.fill(); ctx.stroke();
@@ -467,12 +524,14 @@ function bubble(cx, cy, key, label){
 function timerPill(cx, cy, text, prog){
   ctx.save(); ctx.translate(cx, cy);
   ctx.font = '400 13px "Lilita One", sans-serif'; const w = Math.max(64, ctx.measureText(text).width + 20);
+  hintRects.push({left: cx - w / 2 - 2, right: cx + w / 2 + 2, top: cy - 28, bottom: cy + 2});
   ctx.fillStyle = '#fff6da'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(-w / 2, -26, w, 26, 9); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#5a3a1e'; ctx.fillRect(-w / 2 + 6, -9, w - 12, 5); ctx.fillStyle = '#4cc85a'; ctx.fillRect(-w / 2 + 6, -9, (w - 12) * Math.max(0, Math.min(1, prog)), 5);
   ctx.fillStyle = '#6b3f1e'; ctx.textAlign = 'center'; ctx.fillText(text, 0, -12);
   ctx.restore();
 }
+let skyG = null;
 function draw(){
   // repart toujours d'un état propre : une erreur dans l'image précédente ne doit jamais laisser une transparence,
   // un mode de fusion ou une découpe (c'est ce qui brouillait et faisait « bouger » tout le fond)
@@ -490,10 +549,11 @@ function draw(){
   const n = T.MAP / T.CHUNK;
   for (let cx = -1; cx <= n; cx++) for (let cy = -1; cy <= n; cy++){
     if (S.chunks.includes(`${cx},${cy}`)) continue;
-    items.push({d: (cx + cy + 1) * T.CHUNK, f: () => { const c = toScreen((cx + .5) * T.CHUNK, (cy + .5) * T.CHUNK); drawSprite('forest:' + Math.abs((cx * 7 + cy * 3) % 3), c.x, c.y); if (cx >= 0 && cy >= 0 && cx < n && cy < n && isNextToOpen(cx, cy) && !document.body.classList.contains('cine')) sign(c.x, c.y, cx, cy); }});
+    items.push({d: (cx + cy + 1) * T.CHUNK, f: () => { const c = toScreen((cx + .5) * T.CHUNK, (cy + .5) * T.CHUNK); drawForest('forest:' + Math.abs((cx * 7 + cy * 3) % 3), c.x, c.y, isNextToOpen(cx, cy)); if (cx >= 0 && cy >= 0 && cx < n && cy < n && isNextToOpen(cx, cy) && !document.body.classList.contains('cine')) sign(c.x, c.y, cx, cy); }});
   }
   // allées : posées au sol, avant tout le reste
-  for (const o of S.objs) if (o.type === 'path' && ghost?.move !== o) drawObj(o);
+  // triées de l'arrière vers l'avant : le pavé de devant recouvre toujours le bord de celui de derrière (avant : ordre de pose → pavés qui se chevauchaient)
+  for (const o of S.objs.filter(o => o.type === 'path' && ghost?.move !== o).sort((a, b) => a.x + a.y - b.x - b.y || a.x - b.x)) drawObj(o);
   for (const o of S.objs){
     const b = B(o);
     if (ghost?.move === o || o.type === 'path') continue;
@@ -503,22 +563,42 @@ function draw(){
   // terrains réservés : plus affichés sur la carte (ils encombraient) ; le menu Construire propose toujours une bonne place
   for (const e of elves) items.push({d: e.x + e.y, f: () => drawElf(e)});
   if (petW.on) items.push({d: petW.x + petW.y, f: drawPetW});
-  if (S.visitor){ const h = S.objs.find(o => o.type === 'santa'); if (h){ const vx = h.x + 5.3, vy = h.y + 1.6; items.push({d: vx + vy, f: () => drawVisitor(vx, vy)}); } }
-  if (ghost){ const b = BUILDINGS[ghost.type]; items.push({d: ghost.x + ghost.y + (b.w + b.h) / 2 + .01, f: () => { const ok = fits(ghost.type, ghost.x, ghost.y, ghost.move); diamond(ghost.x, ghost.y, b.w, b.h, ok ? 'rgba(80,220,100,.35)' : 'rgba(255,60,60,.35)', ok ? '#2fae48' : '#d81f33'); const c = toScreen(ghost.x + b.w / 2, ghost.y + b.h / 2); drawSprite(ghost.move ? spriteKey(ghost.move) : T.isUpgradable(b) ? `b:${ghost.type}:1` : 'b:' + ghost.type, c.x, c.y, .85); }}); }
-  items.sort((a, b) => a.d - b.d);
+  if (S.visitor){ const h = S.objs.find(o => o.type === 'santa'); if (h){ const {x: vx, y: vy} = visitorSpot(h); items.push({d: vx + vy, f: () => drawVisitor(vx, vy)}); } }
+  let ghostTop = null;
+  if (ghost){ const b = BUILDINGS[ghost.type];
+    // au sol, sous tout le reste : la marge à laisser autour des autres bâtiments, puis chaque case du bâtiment (vert : libre, orange : trop près, rouge : occupé ou hors terrain)
+    const pc = placeCheck(ghost.type, ghost.x, ghost.y, ghost.move);
+    if (!['deco', 'path'].includes(b.kind)) for (const o of S.objs){ if (o === ghost.move || !T.isBld(o)) continue; const ob = B(o), g = T.gapOf(b, ob);
+      if (Math.abs(o.x + ob.w / 2 - ghost.x - b.w / 2) > 9 || Math.abs(o.y + ob.h / 2 - ghost.y - b.h / 2) > 9) continue;
+      ctx.save(); ctx.setLineDash([6, 5]); diamond(o.x - g, o.y - g, ob.w + 2 * g, ob.h + 2 * g, 'rgba(255,170,40,.10)', 'rgba(230,140,20,.55)'); ctx.restore(); }
+    ghostTop = () => {   // dessiné PAR-DESSUS tout : avant, le fantôme se cachait derrière la Maison ou un grand bâtiment (on ne voyait ni le vert ni le rouge)
+      for (const c of pc.cells) diamond(c.x, c.y, 1, 1, c.s === 'ok' ? 'rgba(80,220,100,.42)' : c.s === 'gap' ? 'rgba(255,165,40,.55)' : 'rgba(255,60,60,.5)', null);
+      diamond(ghost.x, ghost.y, b.w, b.h, null, pc.ok ? '#2fae48' : '#d81f33');
+      const c = toScreen(ghost.x + b.w / 2, ghost.y + b.h / 2); drawSprite(ghost.move ? spriteKey(ghost.move) : T.isUpgradable(b) ? `b:${ghost.type}:1` : 'b:' + ghost.type, c.x, c.y, .8); }; }
+  items.sort((a, b) => a.d - b.d);   // pour des empreintes carrées, le centre suffit (vérifié : aucun cas inversé)
   for (const it of items) it.f();
+  // DA v7g : perspective atmosphérique — un seul voile (64×64 calculé une fois, étiré) posé PAR-DESSUS les sprites : le haut de l'écran (le lointain) est un peu plus froid, plus clair et moins saturé ; lueur chaude du soleil bas en haut à gauche. Coût : un seul dessin, comme le ciel v7f qu'il remplace.
+  if (!plainGround){ if (!skyG){ skyG = document.createElement('canvas'); skyG.width = skyG.height = 64; const c = skyG.getContext('2d'); const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(207,224,242,.26)'); g.addColorStop(.22, 'rgba(207,224,242,.15)'); g.addColorStop(.5, 'rgba(207,224,242,.04)'); g.addColorStop(.75, 'rgba(207,224,242,0)'); g.addColorStop(1, 'rgba(255,217,160,.04)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); const r = c.createRadialGradient(5, -3, 0, 5, -3, 48); r.addColorStop(0, 'rgba(255,217,160,.13)'); r.addColorStop(1, 'rgba(255,217,160,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); } ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(skyG, 0, 0, W, H); ctx.restore(); }
+  chimSmoke();   // v7h : après le voile, sinon il la blanchit au point de la rendre invisible
+  if (ghost && ghostTop) ghostTop(); ghostTop = null;
   drawDrop();
   ambiance();
   // noms des bâtiments, puis indicateurs au-dessus
   { const hr = $('#hud2')?.getBoundingClientRect(); hudBottom = hr ? hr.bottom : 0; }
-  labels = []; labelZones = [...document.querySelectorAll('#quest2, #sideR > button:not([hidden]), #sideL2 > button:not([hidden])')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({left: r.left - 8, right: r.right + 8, top: r.top - 6, bottom: r.bottom + 16}));
+  labels = []; labelMiss = []; labelZones = [...document.querySelectorAll('#quest2, #hqch:not([hidden]), #sideR > button:not([hidden]), #sideL2 > button:not([hidden])')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({left: r.left - 8, right: r.right + 8, top: r.top - 6, bottom: r.bottom + 16}));
   const inCine = document.body.classList.contains('cine');
-  if (!inCine){ for (const o of S.objs) plate(o);
-  bangs = 0; for (const o of [...S.objs].sort((a, b) => (B(b).kind === 'hq') - (B(a).kind === 'hq'))) drawHint(o); }
+  // DA v7 lisibilité : les bulles sont posées d'abord et réservent leur place, puis les étiquettes se casent autour, puis les « ! » (avant : une bulle pouvait cacher une étiquette)
+  { const tb = $('#tabbar')?.getBoundingClientRect(); dockTop = tb && tb.height ? tb.top : H - 100; }
+  if (!inCine){ bangs = 0; maxN = 0; bangQ = []; hintRects = []; for (const o of [...S.objs].sort((a, b) => (B(b).kind === 'hq') - (B(a).kind === 'hq'))) drawHint(o);
+  for (const o of [...S.objs].sort((a, b) => (PRIO[B(b).kind] || 0) - (PRIO[B(a).kind] || 0))) plate(o);
+  lakeLabels();
+  for (const [x, y] of bangQ) bang(x, y); }
+  lakeSpots = [];
   drawSleigh();
   // neige qui tombe
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  if (!lite) for (const f of flakes){ ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.s * 1.6, 0, 7); ctx.fill(); }
+  // DA v7 lisibilité : moins de flocons (selon la taille de l'écran : 16 à 40 au lieu de 70), plus petits et plus légers (point 4 du Chef)
+  ctx.fillStyle = 'rgba(255,255,255,.6)';
+  if (!lite){ const nf = Math.round(Math.max(16, Math.min(40, W * H / 24000))); for (let i = 0; i < nf; i++){ const f = flakes[i]; ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.s * 1.15, 0, 7); ctx.fill(); } }
   // vignette : bords légèrement assombris, le regard va au centre
   ctx.drawImage(vignette(), 0, 0, W, H);
   drawFx(fxDt);
@@ -530,11 +610,12 @@ let uiSize = 1; try { uiSize = +localStorage.getItem('vdp-uisize') || 1; } catch
 // animations réduites (batterie, vieux téléphones, mal des transports) : pas de neige ni de fumée, pas d'animations d'interface
 let lite = false; try { lite = localStorage.getItem('vdp-lite') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('vdp-lite') !== '0'; } catch(e){}
 document.body.classList.toggle('lite', lite);
+let labelZoom = 1;   // DA v7 lisibilité : taille des étiquettes sur grand écran
 function applyWide(){
   const w = innerWidth, h = innerHeight, wide = w >= 700, us = !wide && w < 380 ? Math.min(uiSize, 1.04) : uiSize, z = (wide ? Math.max(.62, Math.min(1.6, w / 700, h / 760)) : 1) * us, r = document.documentElement.style;
   r.setProperty('--uis', us);
   document.body.classList.toggle('short', wide && h < 560);
-  document.body.classList.toggle('wide', wide); r.setProperty('--uiz', z.toFixed(3)); r.setProperty('--sheeth', Math.round(Math.min(h / z - 36, 880)) + 'px'); r.setProperty('--hudw', Math.round(Math.min(w / z - 120, 720)) + 'px');
+  document.body.classList.toggle('wide', wide); r.setProperty('--uiz', z.toFixed(3)); labelZoom = wide ? Math.max(1, Math.min(1.35, z)) : 1; r.setProperty('--sheeth', Math.round(Math.min(h / z - 36, 880)) + 'px'); r.setProperty('--hudw', Math.round(Math.min(w / z - 120, 720)) + 'px');
 }
 applyWide(); addEventListener('resize', applyWide);
 const HOUR_FORCE = +Q.get('heure') || null;
@@ -549,6 +630,35 @@ function nightLevel(){
 const WARM = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,214,140,.9)'); g.addColorStop(.4, 'rgba(255,170,70,.35)'); g.addColorStop(1, 'rgba(255,150,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
 // où sont les fenêtres sur l'image de chaque bâtiment (fractions largeur, hauteur) — mesuré sur les rendus
 const WINDOWS = {santa: [[.27, .55], [.47, .6], [.73, .5]], cabin: [[.32, .58], [.6, .62]], workshop: [[.35, .6], [.65, .55]], letters: [[.45, .6]], bakery: [[.42, .62]], mill: [[.4, .6]], orders: [[.45, .6]], stable: [[.4, .6]], storage: [[.45, .62]], theater: [[.45, .55]]};
+// DA v7j : fumée de cheminée — fins panaches clairs (blanc bleuté #E6ECF4 → #B8C4D4, alpha 0,25 à 0,4), jamais plus sombres que la neige.
+// Départ = pixel du HAUT de la cheminée, repéré automatiquement sur chaque sprite (chaque palier, chaque skin) puis vérifié à l'œil
+// (sm dans pack.json, en fraction du sprite : suit le zoom et l'ancre). Bouffées qui grossissent et s'effacent en montant, légère dérive à droite.
+// Si une bulle de bâtiment couvre la cheminée, pas de fumée pour ce bâtiment (plutôt que de la faire partir à côté). Sans état : calculée depuis l'heure.
+const PUFF = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); const g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(230,236,244,1)'); g.addColorStop(.5, 'rgba(214,223,234,.8)'); g.addColorStop(1, 'rgba(184,196,212,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c; })();
+const SMOKE_MAX = 90, SMOKE_N = () => 7;
+function chimSmoke(){
+  // coupée sur téléphone (mesuré : coût au-delà de 3 %) ; « ?fumee=1 » la force, « ?fumee=0 » la coupe
+  if (lite || plainGround || cam.z < .45 || /[?&]fumee=0/.test(location.search) || (W < 600 && !/[?&]fumee=1/.test(location.search))) return;
+  const t = performance.now() / 1000, N = SMOKE_N(), z = cam.z; let n = 0;
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const o of S.objs){
+    if (o.wild || o.build || o.up) continue; const s = SPR[spriteKey(o)]; if (!s || !s.sm) continue;
+    const rc = objScreenRect(o); if (rc.left > W + 40 || rc.left + rc.width < -40 || rc.top > H || rc.top < -120 * z) continue;
+    for (const [fx, fy] of s.sm){
+      const x0 = rc.left + rc.width * fx, y0 = rc.top + rc.height * fy, seed = (o.x * 7.3 + o.y * 3.1) % 1;
+      if (hintRects.some(h => x0 > h.left - 4 && x0 < h.right + 4 && y0 > h.top - 30 * z && y0 < h.bottom + 4)) continue;   // cachée sous une bulle : on n'invente pas un départ ailleurs
+      for (let i = 0; i < N; i++){
+        if (n++ >= SMOKE_MAX){ ctx.restore(); return; }
+        const p = (t / 4.2 + i / N + seed) % 1, r = (3.5 + 13 * p) * z;
+        const a = .4 * Math.min(1, p * 6) * Math.pow(1 - p, .8);   // apparaît au ras du conduit, s'efface en montant (max 0,4)
+        if (a <= .01) continue;
+        const wob = Math.sin(t * 1.1 + i * 1.9 + seed * 6) * 1.6 * z * p;
+        ctx.globalAlpha = a; ctx.drawImage(PUFF, x0 + p * p * 20 * z + wob - r, y0 - 2 * z - p * 62 * z - r, r * 2, r * 2);
+      }
+    }
+  }
+  ctx.restore();
+}
 function ambiance(){
   const {n, dusk} = nightLevel(); if (n <= 0 && dusk <= 0) return;
   ctx.save();
@@ -576,36 +686,70 @@ function vignette(){ // calculée une fois en petite taille, puis étirée (dég
 }
 // Étiquettes : jamais coupées au bord de l'écran, jamais sous la barre du haut, les boutons de droite ou la barre du bas,
 // et jamais l'une sur l'autre (la première posée gagne : bâtiments d'abord, terrains réservés ensuite).
-let labels = [], labelZones = [], bangs = 0;
-function labelSpot(x, y, w, h){
-  x = Math.round(Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x))); y = Math.round(y);
-  const L = x - w / 2, R = x + w / 2, T_ = y - h / 2, Bm = y + h / 2;
-  if (T_ < 120 || Bm > H - 170) return null;
-  for (const z of labelZones) if (L < z.right && R > z.left && T_ < z.bottom && Bm > z.top) return null;
-  for (const r of labels) if (L < r.R + 4 && R > r.L - 4 && T_ < r.B + 3 && Bm > r.T - 3) return null;
-  labels.push({L, R, T: T_, B: Bm}); return {x, y};
+let labels = [], labelMiss = [], labelZones = [], bangs = 0, maxN = 0, hintRects = [], bangQ = [], dockTop = 0;
+// DA v7 lisibilité (point 3 du Chef) : si la première place est prise (autre étiquette, bulle, bouton), on essaie dessous, au-dessus, à gauche, à droite,
+// au lieu de ne rien afficher (c'est ce qui faisait disparaître « Bureau des lettres ») ; jamais coupée au bord, jamais sous les barres
+// Claude 25/11 (test v7k) : 4 places de plus, toujours collées au bâtiment (plus haut sur son pied, un peu plus bas, un peu plus à gauche ou à droite) : le Four à biscuits perdait son nom quand une bulle voisine occupait les 6 premières
+const SPOTS = [[0, 0], [0, 16], [0, -20], [-.55, 8], [.55, 8], [0, 32], [0, -40], [0, 48], [-.8, 8], [.8, 8]];
+function labelSpot(x0, y0, w, h, spots = SPOTS){
+  for (const [dx, dy] of spots){
+    const x = Math.round(Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x0 + dx * w))), y = Math.round(y0 + dy);
+    const L = x - w / 2, R = x + w / 2, T_ = y - h / 2, Bm = y + h / 2;
+    if (T_ < Math.max(60, hudBottom + 6) || Bm > dockTop - 6) continue;
+    if (labelZones.some(z => L < z.right && R > z.left && T_ < z.bottom && Bm > z.top)) continue;
+    if (hintRects.some(z => L < z.right && R > z.left && T_ < z.bottom && Bm > z.top)) continue;
+    if (labels.some(r => L < r.R + 4 && R > r.L - 4 && T_ < r.B + 3 && Bm > r.T - 3)) continue;
+    labels.push({L, R, T: T_, B: Bm}); return {x, y};
+  }
+  return null;
 }
+// « Pêche » au lac gelé : même règle que les noms de bâtiments (après les bulles, jamais dessous, jamais coupée), même style
+let lakeSpots = [];
+const LAKE_SPOTS = [[0, 0], [0, -36], [-1, 0], [1, 0], [-1, -14], [1, -14], [0, 18]];   // sous le trou, au-dessus, à gauche, à droite (deux hauteurs), un peu plus bas : toujours sur le lac
+function lakeLabels(){
+  for (const s of lakeSpots){
+    if (s.x < -60 || s.x > W + 60 || s.y < -20 || s.y > H + 20) continue;
+    ctx.font = '600 11px Fredoka, sans-serif'; const w0 = ctx.measureText('Pêche').width + 16, h0 = 18, ls = labelZoom;
+    const at = labelSpot(s.x, s.y, w0 * ls, h0 * ls, LAKE_SPOTS); if (!at) continue;
+    ctx.save(); ctx.translate(at.x, at.y); ctx.scale(ls, ls);
+    ctx.shadowColor = 'rgba(10,14,30,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = 'rgba(14,18,38,.9)'; ctx.beginPath(); ctx.roundRect(-w0 / 2, -h0 / 2, w0, h0, 5); ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Pêche', 0, .5); ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  }
+}
+const PRIO = {hq: 9, orders: 8, craft: 7, stable: 6, prod: 5, storage: 4, fun: 3};
 const PLATE = new Set(['hq', 'prod', 'storage', 'craft', 'orders', 'stable', 'fun']);
+const LABEL_RIGHT = new Set(['workshop']);
 function plate(o){
   const b = B(o); if (!PLATE.has(b.kind) || cam.z < .5 || o.build) return;
-  const p = toScreen(o.x + b.w, o.y + b.h);
+  // DA v6 (TEST) : l'étiquette de l'atelier passe sur son côté droit (elle cachait le cadeau posé au pied, avis de Claude 17/11 18:16:30)
+  const rt = LABEL_RIGHT.has(o.type), p = rt ? toScreen(o.x + b.w, o.y + b.h * .3) : toScreen(o.x + b.w, o.y + b.h);
   if (p.x < -100 || p.x > W + 100 || p.y < -40 || p.y > H + 40) return;
   // étiquette discrète au pied du bâtiment : pastille de niveau dorée + nom en police fine (comme Bid Master)
   const label = b.name, lv = String(o.lv || 1);
-  ctx.font = '600 11px Fredoka, sans-serif'; const tw = ctx.measureText(label).width, w = tw + 30, h = 18;
-  const at = labelSpot(p.x, p.y - 10, w, h); if (!at) return;
-  ctx.save(); ctx.translate(at.x, at.y);
-  ctx.fillStyle = 'rgba(18,22,44,.78)'; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 5); ctx.fill();
+  ctx.font = '600 11px Fredoka, sans-serif'; const tw = ctx.measureText(label).width, w0 = tw + 30, h0 = 18;
+  // DA v7 lisibilité : sur grand écran (1920×1080…), l'étiquette grandit comme le reste de l'interface (avant : 11 px sur un écran de 1920, trop petit)
+  const ls = labelZoom, w = w0 * ls, h = h0 * ls;
+  // DA v7 lisibilité (point 2 du Chef) : posée juste SOUS le pied du bâtiment (avant : 10 px dedans, collée au mur et aux lutins), fond plus opaque et liseré clair
+  const at = labelSpot(rt ? p.x + w * .35 : p.x, p.y + 6 * ls, w, h); if (!at){ labelMiss.push([label, Math.round(p.x), Math.round(p.y)]); return; }
+  ctx.save(); ctx.translate(at.x, at.y); ctx.scale(ls, ls); { const w = w0, h = h0;
+  ctx.shadowColor = 'rgba(10,14,30,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+  ctx.fillStyle = 'rgba(14,18,38,.9)'; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 5); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#ffc93a'; ctx.beginPath(); ctx.arc(-w / 2 + 10, 0, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#7a4a05'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#3a2208'; ctx.font = '400 9.5px "Lilita One", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lv, -w / 2 + 10, .5);
-  ctx.fillStyle = '#fff'; ctx.font = '600 11px Fredoka, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, -w / 2 + 21, .5);
+  ctx.fillStyle = '#fff'; ctx.font = '600 11px Fredoka, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, -w / 2 + 21, .5); }
   ctx.restore();
 }
 const isOpen = (cx, cy) => S.chunks.includes(`${cx},${cy}`);
 const isNextToOpen = (cx, cy) => isOpen(cx - 1, cy) || isOpen(cx + 1, cy) || isOpen(cx, cy - 1) || isOpen(cx, cy + 1);
 let hudBottom = 0;
 function sign(x, y, cx, cy){
-  { const L = x - 45, R = x + 45, T_ = y - 34, B_ = y + 22; if (T_ < hudBottom + 4) return;
+  // DA v7 lisibilité (point 3 du Chef) : le panneau « NIV. x / À VENDRE » + nom de zone n'est plus coupé au bord gauche ou droit (on le rentre dans l'écran, ou on ne le montre pas), ni caché par la barre du bas
+  { ctx.font = '600 11px Fredoka, sans-serif'; const hw = Math.max(45, (ctx.measureText(T.zoneName(cx, cy)).width + 14) / 2 + 2), nx = Math.min(W - hw - 6, Math.max(hw + 6, x)); if (Math.abs(nx - x) > 90) return; x = nx;
+    const L = x - hw, R = x + hw, T_ = y - 34, B_ = y + 22; if (T_ < hudBottom + 4 || (dockTop && B_ > dockTop - 4)) return;
     for (const z of labelZones) if (L < z.right && R > z.left && T_ < z.bottom && B_ > z.top) return; }
   ctx.save(); ctx.translate(x, y - 10);
   ctx.fillStyle = '#c98a4b'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 2.5;
@@ -654,12 +798,13 @@ function drawHint(o){
   if (o.job && o.job.end <= now()) return bubble(r.cx, top, B(o).res, '★');
   if (b.kind === 'hq' && T.sackReady(S) && S.lvl >= 2 && !tuto.active()) return bubble(r.cx, top, 'parcel', '!');
   if (b.kind === 'prod' && o.keeper){ if (keeperFull.has(o)) bubble(r.cx, top, b.res, 'PLEIN'); }
-  else if (b.kind === 'prod'){ const n = T.stored(S, o), buf = T.buffer(o.type, o.lv); if (ripe(o)) bubble(r.cx, top, b.res, n >= buf ? 'MAX' : ''); }
+  else if (b.kind === 'prod'){ const n = T.stored(S, o), buf = T.buffer(o.type, o.lv); if (ripe(o)){ const full = n >= buf; if (full) maxN++;   // DA v7b : au-delà de 3 « MAX » (2 sur téléphone), petites bulles sans texte ni rebond → moins de bruit
+    const mini = full && maxN > (W < 700 ? 2 : 3); bubble(r.cx, top, b.res, full && !mini ? 'MAX' : '', mini); } }
   if (b.kind === 'craft'){ const d = craftDone(o); if (d.length) bubble(r.cx, top, d[0].item, d.length > 1 ? 'x' + d.length : ''); else if (o.q?.length){ const j = o.q[0]; timerPill(r.cx, top, fmtTime((j.end - now()) / 1000), 1 - (j.end - now()) / (TOYS[j.item].time / T.craftSpeed(o.lv) * 1000)); } }
   if (b.kind === 'orders'){ const ok = S.orders.some(od => od.items && T.has(S, od.items)); if (ok) return bubble(r.cx, top, 'coins', '!'); }
   if (b.kind === 'mine'){ const st = T.mineState(S); if (st && st.M.picks >= st.max) return bubble(r.cx, top, 'ice', String(st.M.picks)); }
   if (b.kind === 'stable'){ const run = S.exps || []; if (run.length >= T.expSlots(o.lv)){ const e = run.reduce((a, x) => x.end < a.end ? x : a); const d = T.EXP_DEST.find(d => d.k === e.k); return timerPill(r.cx, top, fmtTime((e.end - now()) / 1000), 1 - (e.end - now()) / d.time); } if (!T.expBlock(S, 'forest')) return bubble(r.cx, top, 'gold', '!'); }
-  if (T.isUpgradable(b) && b.kind !== 'house' && b.kind !== 'storage' && bangs < 3 && !ripe(o) && !(b.kind === 'craft' && craftDone(o).length) && !T.upBlock(S, o)){ bangs++; bang(r.cx + r.width * .22, top + 6); }
+  if (T.isUpgradable(b) && b.kind !== 'house' && b.kind !== 'storage' && bangs < 3 && !ripe(o) && !(b.kind === 'craft' && craftDone(o).length) && !T.upBlock(S, o)){ bangs++; bangQ.push([r.cx + r.width * .22, top + 6]); }
 }
 /** « ! » rouge : ce bâtiment peut être amélioré maintenant (comme les « ! » de Bid Master). */
 function bang(x, y){
@@ -766,12 +911,24 @@ function route(fx, fy){
 }
 /* Flocon se promène autour de l'Écurie (avec son stade d'évolution et son skin), s'arrête, sautille */
 const petW = {on: false, x: 0, y: 0, tx: 0, ty: 0, wait: 0, hop: 0, flip: false};
+/** Un objet (hors allée) occupe ce point du sol ? Sert aux promeneurs (Flocon, visiteur) pour ne pas marcher dans les bâtiments. */
+const solidAt = (x, y, but) => S.objs.some(o => o !== but && o.type !== 'path' && x > o.x - .15 && x < o.x + B(o).w + .15 && y > o.y - .15 && y < o.y + B(o).h + .15);
+let visitAt = {k: '', x: 0, y: 0};
+function visitorSpot(h){ const k = S.objs.length + ':' + h.x + ',' + h.y; if (visitAt.k === k && !solidAt(visitAt.x, visitAt.y)) return visitAt;
+  let best = [h.x + 5.3, h.y + 1.6];
+  for (const [dx, dy] of [[5.3, 1.6], [4.6, 2.5], [2.5, 4.6], [1.6, 5.3], [4.5, .5], [.5, 4.5], [5.5, 3.5], [3.5, 5.5], [-1, 2], [2, -1]]){ const x = h.x + dx, y = h.y + dy; if (!solidAt(x, y)){ best = [x, y]; break; } }
+  return visitAt = {k, x: best[0], y: best[1]}; }
 function movePet(dt){
   const st = S.pet && S.objs.find(o => o.type === 'stable' && !o.build); petW.on = !!st; if (!st) return;
   const cx = st.x + 1.5, cy = st.y + 1.5;
   if (!petW.x || Math.hypot(petW.x - cx, petW.y - cy) > 6){ petW.x = petW.tx = cx + 2; petW.y = petW.ty = cy + 1.2; }
   const dx = petW.tx - petW.x, dy = petW.ty - petW.y, d = Math.hypot(dx, dy);
-  if (d < .05){ petW.wait -= dt; if (petW.wait <= 0){ const a = Math.random() * Math.PI * 2, r = 2.2 + Math.random() * 1.3; petW.tx = cx + Math.cos(a) * r; petW.ty = cy + Math.sin(a) * r; petW.wait = 2 + Math.random() * 4; } petW.hop = Math.max(0, petW.hop - dt); }
+  // Flocon tourne autour de l'Écurie par petits pas (jamais en travers : il passait « à travers » l'écurie ou un bâtiment voisin,
+  // et il était alors dessiné devant ou derrière au mauvais moment) ; on évite aussi les cases occupées.
+  if (d < .05){ petW.wait -= dt; if (petW.wait <= 0){ const a0 = Math.atan2(petW.y - cy, petW.x - cx);
+      for (let k = 0; k < 10; k++){ const a = a0 + (Math.random() - .5) * 1.7, r = 2.4 + Math.random() * 1, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        if (k < 9 && (solidAt(x, y, st) || solidAt((x + petW.x) / 2, (y + petW.y) / 2, st))) continue; petW.tx = x; petW.ty = y; break; }
+      petW.wait = 2 + Math.random() * 4; } petW.hop = Math.max(0, petW.hop - dt); }
   else { const v = Math.min(d, dt * .7); petW.x += dx / d * v; petW.y += dy / d * v; petW.hop = (petW.hop + dt * 5) % Math.PI; petW.flip = (dx - dy) < 0; }
 }
 function drawPetW(){
@@ -795,14 +952,19 @@ function drawVisitor(x, y){
   const c = toScreen(x, y), s = elfSprites[(S.visitor.who.length) % elfSprites.length], z = cam.z * 1.15, bob = Math.sin(performance.now() / 300) * 2;
   // halo doré au sol : on repère tout de suite le visiteur
   ctx.save(); ctx.globalAlpha = .55 + Math.sin(performance.now() / 250) * .2; ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 22 * cam.z, 11 * cam.z, 0, 0, 7); ctx.fill(); ctx.restore();
+  contactShadow(c.x + 5 * z, c.y + 4 * z, 18 * z);
   ctx.drawImage(s.canvas, c.x - s.ax * z, c.y - s.ay * z + bob, s.w * z, s.h * z);
   const k = Object.keys(S.visitor.want)[0], top = c.y - 44 * z;
   bubble(c.x, top, k, '?');
   visitorRect = {left: c.x - 36, right: c.x + 36, top: top - 64, bottom: c.y + 10};
 }
 const ready = k => { const x = SPR[k]; return x && x.canvas && x.canvas.complete !== false ? x : null; };
+// DA v7i : ombre de contact douce sous les personnages qui marchent (ellipse précalculée, teinte DA #3B4F73) — un seul dessin par lutin, elle suit ses pieds
+const CSH = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); const g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(59,79,115,.8)'); g.addColorStop(.5, 'rgba(59,79,115,.55)'); g.addColorStop(1, 'rgba(59,79,115,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c; })();
+function contactShadow(x, y, rx, k = 1){ const ry = rx * .4; ctx.globalAlpha = k; ctx.drawImage(CSH, x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = 1; }
 function drawElf(e){ const c = toScreen(e.x, e.y), ot = M.skinState(S).elves, suf = ot === 'classic' ? '' : '@' + ot; let s = (suf && ready(`elf:${e.v}${suf}`)) || elfSprites[e.v], bob = 0;
   if (e.walk){ const kf = `elfw:${e.v}:${e.dir || 0}:${Math.floor(e.phase * 9) % 8}`, f = (suf && ready(kf + suf)) || SPR[kf]; if (f && f.canvas && f.canvas.complete !== false) s = f; else bob = Math.abs(Math.sin(performance.now() / 120)) * 3; }
+  contactShadow(c.x + 5 * cam.z, c.y + 4 * cam.z, 18 * cam.z * (1 - bob * .03), 1 - bob * .06);   // décalée bas-droite comme les ombres DA, sous les pieds
   ctx.drawImage(s.canvas, c.x - s.ax * cam.z, c.y - s.ay * cam.z - bob, s.w * cam.z, s.h * cam.z);
   // certains lutins portent une caisse au-dessus de la tête quand ils marchent
   if (e.carry && e.walk && ICON[e.carry]){ const im = img(ICON[e.carry]); if (im.complete){ const z = 22 * Math.max(.7, cam.z); ctx.drawImage(im, c.x - z / 2, c.y - 29 * cam.z - bob - z * .8, z, z); } } }
@@ -1083,12 +1245,14 @@ function renderPanel(){
       <h3>Revoir les cinématiques</h3><div class="replays">${T.CHAPTERS.slice(0, ch + 1).map((c, k) => `<button class="btn blue sm" data-a="replay" data-i="${k}">${k + 1}. ${c.title}</button>`).join('')}</div>`;
   }
   else if (panel === 'camp'){
-    const C = T.campState(S), from = Math.max(0, Math.floor(C.at / 10) * 10 - 10), list = Array.from({length: Math.min(C.at + 1, from + 20) - from}, (_, j) => T.camp(from + j)).reverse();
+    // Un seul chapitre à l'écran (10 camps), avec une carte courte : sur téléphone une liste de 20 noms longs déborde.
+    const C = T.campState(S), ch0 = Math.floor(C.at / 10) * 10, list = Array.from({length: 10}, (_, j) => T.camp(ch0 + j));
     const tot = Object.values(C.st).reduce((a, b) => a + b, 0);
     h = hd(`${C.at} camp${C.at > 1 ? 's' : ''} vaincu${C.at > 1 ? 's' : ''} · ${tot} ★`, 'Campagne des Trolls') + `<button class="btn gold wide" data-a="lore" style="margin:0 0 12px">Légendes du Grand Nord</button><p class="help">Les trolls des neiges volent les cadeaux ! Attaque leurs camps un par un. Chaque attaque coûte le goûter des lutins (biscuits). Protège la palissade : plus elle reste solide, plus tu gagnes d'étoiles.</p>
-      <div class="camps">${list.map(c => { const st = C.st[c.i] || 0, cur = c.i === C.at, lk = c.i > C.at, cost = T.campCost(c.i);
-        return `<div class="campc ${c.boss ? 'boss' : ''} ${cur ? 'cur' : ''} ${st ? 'won' : ''}"><div class="cn"><b>${c.name}</b><small>${c.n} trolls${c.boss ? ' + le chef' : ''}${c.hp > 1 ? ` · ${c.hp} coups chacun` : ''}</small><span class="cst">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}">★</i>`).join('')}</span></div>
-          <div class="ca"><span class="costs">${rewardChips(T.campLoot(S, c.i, 3, !st))}</span><button class="btn ${cur ? 'red' : 'blue'} sm" data-a="campgo" data-i="${c.i}" ${lk ? 'disabled' : ''}><span class="costs">${costChips(cost)}</span>${cur ? 'Attaquer' : 'Rejouer'}</button></div></div>`; }).join('')}</div>`;
+      ${campMap(C, ch0)}
+      <div class="camps">${list.map(c => { const st = C.st[c.i] || 0, cur = c.i === C.at, lk = c.i > C.at, cost = T.campCost(c.i), n = c.i % 10 + 1;
+        return `<div class="campc ${c.boss ? 'boss' : ''} ${cur ? 'cur' : ''} ${st ? 'won' : ''}"><div class="cn"><b>${c.boss ? 'Chef' : 'Camp ' + n}</b><small>${T.CHAPTERS_CAMP[c.ch % T.CHAPTERS_CAMP.length]} · ${c.n} trolls${c.boss ? ' + le chef' : ''}</small><span class="cst">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}">★</i>`).join('')}</span></div>
+          <div class="ca"><span class="costs">${rewardChips(T.campLoot(S, c.i, 3, !st))}</span><button class="btn ${cur ? 'red' : 'blue'} sm" data-a="campgo" data-i="${c.i}" ${lk ? 'disabled' : ''}><span class="costs">${costChips(cost)}</span>${lk ? 'Plus tard' : cur ? 'Attaquer' : 'Rejouer'}</button></div></div>`; }).join('')}</div>`;
   }
   else if (panel === 'account'){
     const u = ACC.current(), pv = ACC.providers();
@@ -1432,10 +1596,10 @@ $('#sheet').addEventListener('click', e => {
     sfx.collect(); save(); toast('C’est prêt !'); return renderPanel(); }
   if (a === 'odds') return showOdds(b.dataset.k);
   if (a === 'legalagain'){ closePanel(); S.legal = {...S.legal, v: 'revoir'}; return legalGate(() => {}); }
-  if (a === 'mute'){ S.mute = !S.mute; if (S.mute) musicStop(); else music(); save(); return renderPanel(); }
-  if (a === 'music'){ S.noMusic = !(S.noMusic || S.mute); if (S.mute && !S.noMusic) S.mute = false; if (S.noMusic) musicStop(); else music(); save(); return renderPanel(); }
+  if (a === 'mute'){ setSound(!S.mute, S.noMusic); save(); return renderPanel(); }
+  if (a === 'music'){ const off = !(S.noMusic || S.mute); setSound(off ? S.mute : false, off); save(); return renderPanel(); }
   if (a === 'retuto'){ S.tuto = 0; save(); closePanel(); return tuto.start(); }
-  if (a === 'reset'){ if (confirm('Effacer ton village et tout recommencer ?')){ saveLock = true; T.clearTown(); location.reload(); } return; }
+  if (a === 'reset') return confirmReset();
   if (a === 'rinfo') return resInfo(b.dataset.k);
   if (a === 'goshop') return openPanel('shop', 'res');
   if (a === 'gocraft'){ const w = workshopOf(); return w ? goTo('workshop') : null; }
@@ -1517,7 +1681,7 @@ function startPlace(type, lot){
 // les sapins sauvages laissent la place quand on construit sur un terrain réservé
 function clearWild(type, x, y){ const b = BUILDINGS[type]; S.objs = S.objs.filter(o => !(o.wild && x < o.x + 1 && x + b.w > o.x && y < o.y + 1 && y + b.h > o.y)); }
 function showGhostUI(){ document.body.classList.add('placing'); $('#placebar').hidden = false; updateGhostUI(); }
-function updateGhostUI(){ const ok = fits(ghost.type, ghost.x, ghost.y, ghost.move); $('#pb-ok').disabled = !ok; }
+function updateGhostUI(){ const ok = fits(ghost.type, ghost.x, ghost.y, ghost.move); $('#pb-ok').disabled = !ok; const w = $('#pb-why'); if (w){ const why = ok ? '' : placeCheck(ghost.type, ghost.x, ghost.y, ghost.move).why || 'Place impossible ici'; w.textContent = why; w.hidden = !why; } }
 $('#pb-ok').addEventListener('click', () => {
   if (!ghost || !fits(ghost.type, ghost.x, ghost.y, ghost.move)) return;
   if (ghost.move){ clearUnder(ghost.type, ghost.x, ghost.y, ghost.move); ghost.move.x = ghost.x; ghost.move.y = ghost.y; }
@@ -1849,7 +2013,7 @@ function renderQuest(){
   const ch = T.chapterOf(S.quest.i), ct = T.CHAPTERS[ch];
   const h = `<span class="tag">${ct ? `Chapitre ${ch + 1}` : 'Tâche'}</span>${ct ? `<small class="chap">${ct.title}</small>` : ''}<b>${q.t}</b><span class="qbar"><i style="width:${v / q.n * 100}%"></i><em>${v} / ${q.n}</em></span><span class="costs">${done ? '<span class="claim">Récupérer</span>' : rewardChips(q.r)}</span>`;
   if (h !== questHtml){ questHtml = h; $('#quest2').innerHTML = h + '<i class="qfold" role="button" aria-label="Replier"></i>'; $('#quest2').classList.toggle('done', done); }
-  $('#quest2').classList.toggle('fold', questFold && !done);
+  $('#quest2').classList.toggle('fold', questFold && !done && !questPeek);
 }
 function giveReward(r, el){
   for (const [k, n] of Object.entries(r || {})){
@@ -1862,9 +2026,12 @@ function giveReward(r, el){
   if (r.xp) gainXp(r.xp, el);
   sfx.collect(); save();
 }
-let questFold = false; try { questFold = localStorage.getItem('vdp-qfold') === '1'; } catch(e){}
+// DA v7 lisibilité (point 1 du Chef) : sur téléphone, la carte « Chapitre » commence repliée (une ligne) pour ne plus cacher le bas du village ; elle se déplie d'un toucher et le choix du joueur est gardé
+let questPeek = false, questPeekT = 0, questFold = innerWidth < 700; try { const v = localStorage.getItem('vdp-qfold'); if (v != null) questFold = v === '1'; } catch(e){}
 $('#quest2').addEventListener('click', e => {
   if (e.target.closest('.qfold')){ e.stopPropagation(); questFold = !questFold; try { localStorage.setItem('vdp-qfold', questFold ? '1' : '0'); } catch(_){} sfx.tap(); $('#quest2').classList.toggle('fold', questFold); return; }
+  // DA v7c : sur téléphone, un toucher sur la carte repliée la déplie 8 s (on voit le chapitre, la barre et la récompense), un 2e toucher agit
+  if (questFold && !questPeek && innerWidth < 700 && !$('#quest2').classList.contains('done')){ sfx.tap(); questPeek = true; $('#quest2').classList.remove('fold'); clearTimeout(questPeekT); questPeekT = setTimeout(() => { questPeek = false; renderQuest(); }, 8000); return; }
   const el = $('#quest2'), r = T.questClaim(S);
   if (r){ const before = T.chapterOf(S.quest.i - 1), after = T.chapterOf(S.quest.i); bravo(r, 'Tâche terminée'); if (after !== before && T.CHAPTERS[after]){ pendingStory = after; setTimeout(guestNudge, 9000); } questHtml = ''; renderQuest(); }
   else { sfx.tap(); const {q} = T.questProgress(S); questGo(q); }
@@ -1928,9 +2095,9 @@ let pendingReload = null; function reloadWhenCalm(fn){ pendingReload = fn; if (c
 setInterval(() => { if (pendingReload && calm()){ const f = pendingReload; pendingReload = null; f(); } }, 800);
 try { const c = JSON.parse(sessionStorage.getItem('vdp-cam') || 'null'); if (c){ sessionStorage.removeItem('vdp-cam'); Object.assign(cam, c); } } catch(e){}
 /* ---------- mise à jour automatique : l'app de l'écran d'accueil garde parfois l'ancienne version ---------- */
-const GAME_V = 94;
+const GAME_V = 96;
 async function checkUpdate(){
-  try { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
+  try { const r = await fetch(VER.href + '?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
     if (j.v > GAME_V){ const k = 'vdp-upd-' + j.v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); save();
       reloadWhenCalm(async () => { toast('Mise à jour du jeu…');
         if ('caches' in window) for (const c of await caches.keys()) await caches.delete(c);
@@ -2298,7 +2465,7 @@ const minorNoParent = () => !!(S.legal?.mineur && !S.legal.parent);
 function trackStart(u){
   if (S.wasGuest == null){ const made = Date.parse(u.metadata?.creationTime || '') || now(); S.wasGuest = (S.guest || (S.created && S.created < made - 5 * 60e3)) ? 1 : 0; save(); }
   const i = trInfo(), need = {village: i.village, creeLe: i.creeLe, niveau: i.niveau, maison: i.maison, eur: i.eur, achats: i.achats, inviteAvant: i.inviteAvant, legal: S.legal || null};
-  TR.begin(u, need, trInfo).then(() => { if (S.legal) TR.legalProof(S.legal); if (analyseOk()){ for (const [k, t] of Object.entries(S.race || {})) TR.milestone(k, {t}); TR.ev('connexion', {}); } });
+  TR.begin(u, need, trInfo).then(() => { if (S.legal) TR.legalProof(S.legal); if (analyseOk()){ const i = trInfo(); for (const k of Object.keys(S.race || {})) TR.milestone(k, {eur: i.eur, achats: i.achats, niv: S.lvl, jeu: S.play || 0}); TR.ev('connexion', {}); } });
 }
 /* ---------- CONDITIONS ET CONFIDENTIALITÉ : premier lancement, et à chaque nouvelle version des textes ---------- */
 function legalGate(go){
@@ -2379,8 +2546,25 @@ async function saveFile(){
 }
 async function saveLoad(code){
   let s2; try { s2 = await T.importCode(code); } catch(e){ sfx.err(); return toast(e.message || 'Code invalide.'); }
-  if (!confirm(`Charger ce village (niveau ${s2.lvl}) ? Celui de ce téléphone sera remplacé.`)) return;
-  saveLock = true; T.replaceTown(s2); location.reload();
+  const note = s2.importNote ? '\n\n' + s2.importNote : ''; delete s2.importNote;
+  if (!confirm(`Charger ce village (niveau ${s2.lvl}, Maison ${T.hqLv(s2)}) ? Celui de ce téléphone sera remplacé.${note}`)) return;
+  saveLock = true; if (!T.replaceTown(s2)){ saveLock = false; sfx.err(); return toast('Ce village vient d’une version plus récente du jeu.'); }
+  location.reload();
+}
+function confirmReset(){
+  const cloud = ACC.ready() && ACC.current();
+  const m = $('#modal'); m.className = 'glow rinfo';
+  m.querySelector('.mcard').innerHTML = `<small>Un problème ?</small><h2 class="stroke">Recommencer à zéro</h2>
+    <p>Le village <b>de cet appareil</b> sera effacé : niveau, ressources, bâtiments. On ne peut pas revenir en arrière.</p>
+    ${cloud ? '<p>La copie enregistrée sur ton compte <b>n’est pas effacée</b>. Elle reviendra à la prochaine connexion.</p>' : ''}
+    <p>Pour confirmer, écris <b>EFFACER</b> en majuscules.</p>
+    <input id="rst" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-size:18px;text-align:center;width:180px;margin:6px auto;display:block">
+    <div class="acts"><button class="btn red" data-m="go">Tout effacer</button><button class="btn blue" data-m="no">Annuler</button></div>`;
+  m.hidden = false; setTimeout(() => m.querySelector('#rst')?.focus(), 50);
+  m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return;
+    if (b.dataset.m !== 'go'){ m.hidden = true; return; }
+    if ((m.querySelector('#rst')?.value || '').trim() !== 'EFFACER'){ sfx.err(); return toast('Écris EFFACER en majuscules pour confirmer.'); }
+    m.hidden = true; saveLock = true; T.clearTown(); location.reload(); };
 }
 /* ---------- musée des trouvailles ---------- */
 function museumEntry(){ const n = T.RELICS.filter(x => (S.relics || {})[x.k]).length; return `<div class="museumentry" role="button" data-a="museum"><span>🏛️</span><div><b>Musée des trouvailles</b><small>${n} / ${T.RELICS.length} objets rares · production +${Math.round(T.museumProd(S) * 100)} %</small></div><span class="btn blue sm">Visiter</span></div>`; }
@@ -2477,7 +2661,7 @@ function renderHqCard(){
     : line(st.okT, ICON[st.toyName], 'Jouets', st.toy, sp.n, 'toy') + line(st.okP, ICON.mg_deer, 'Aventure', st.pts, sp.pts, 'pts'));
   if (h !== hqHtml){ hqHtml = h; el.innerHTML = h; el.classList.toggle('ready', ready); }
   el.hidden = false;
-  const q = $('#quest2'); if (q && q.offsetHeight){ const qb = parseFloat(getComputedStyle(q).bottom) || 0; el.style.bottom = (qb + q.offsetHeight + 16) + 'px'; }
+  const q = $('#quest2'); if (q && q.offsetHeight){ const qb = parseFloat(getComputedStyle(q).bottom) || 0; el.style.bottom = (qb + q.offsetHeight + (innerWidth < 700 ? 12 : 16)) + 'px'; }
 }
 document.getElementById('hqch')?.addEventListener('click', e => {
   const c = e.target.closest('[data-c]')?.dataset.c; sfx.tap();
@@ -2526,6 +2710,20 @@ function petUp(up, el){
   sfx.level(); toast(T.PET_STAGES.some(([l]) => l === p.lv) ? `Flocon grandit : ${st[1]} !` : `Flocon passe niveau ${p.lv} !`);
 }
 /* ---------- campagne contre les trolls ---------- */
+// Carte d'un seul chapitre (10 camps). Le sentier monte, le camp en cours est jaune, les repris sont verts.
+// Les noms longs restent dans la liste, en deux lignes, pour tenir sur un téléphone.
+function campMap(C, ch0){
+  const W = 340, H = 300, nodes = [];
+  for (let k = 0; k < 10; k++) nodes.push({k, x: 170 + (k % 2 ? 72 : -72), y: 272 - k * 25});
+  const d = nodes.map((n, i) => `${i ? 'L' : 'M'}${n.x} ${n.y}`).join(' ');
+  const dots = nodes.map(n => {
+    const i = ch0 + n.k, done = i < C.at, cur = i === C.at, boss = n.k === 9;
+    const fill = done ? '#3fbf6a' : cur ? '#ffd34a' : '#6d4e96';
+    return `<circle cx="${n.x}" cy="${n.y}" r="${boss ? 16 : 13}" fill="${fill}" stroke="${cur ? '#fff' : '#140c22'}" stroke-width="${cur ? 4 : 2}"/><text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="${cur ? '#1a1030' : '#fff'}">${boss ? 'Chef' : n.k + 1}</text>`;
+  }).join('');
+  const title = T.CHAPTERS_CAMP[Math.floor(ch0 / 10) % T.CHAPTERS_CAMP.length];
+  return `<svg class="campmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte : ${title}"><rect width="${W}" height="${H}" rx="14" fill="#1e305c"/><text class="cmt" x="16" y="24" fill="#ffd34a">${title}</text><path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="8" stroke-linecap="round"/>${dots}</svg>`;
+}
 function campCard(){
   if (S.lvl < T.CAMP_LVL) return `<div class="campentry camp-lock"><b>Campagne des Trolls</b><small>Niveau ${T.CAMP_LVL} requis</small></div>`;
   const C = T.campState(S), c = T.camp(C.at);
@@ -2714,9 +2912,11 @@ let smokeT = 0;
 // position de la cheminée sur l'image du bâtiment (mesurée sur les rendus)
 // sommet de chaque cheminée, mesuré sur les images (type → [apparence 1, 2, 3], null = pas de cheminée)
 const CHIMNEY = {
-  santa: [[.57, .15], [.59, .12], [.56, .11]], cabin: [[.51, .15], [.6, .15], [.6, .15]], workshop: [[.52, .16], [.56, .13], [.56, .13]],
-  bakery: [[.51, .24], [.56, .21], [.49, .22]], mill: [null, [.5, .15], [.55, .12]], letters: [null, [.49, .17], [.54, .14]],
-  orders: [null, [.51, .16], [.56, .13]], storage: [[.46, .22], [.51, .14], null],
+  santa: [[.57, .15], [.59, .12], [.56, .11]], cabin: [[0.342, 0.074], [0.396, 0.067], [0.415, 0.067]], workshop: [null, [0.337, 0.056], [0.345, 0.054]],
+  bakery: [[.51, .24], [.56, .21], [.49, .22]], mill: [null, [.5, .15], [.55, .12]], letters: [null, null, null],
+  orders: [null, null, null], storage: [[.46, .22], [.51, .14], null],
+  'cabin~2': [null, null, null],
+  'cabin~3': [[0.491, 0.141], [0.521, 0.128], [0.52, 0.128]],
 };
 /* ---------- animations propres à chaque bâtiment (Township / Hay Day) ---------- */
 // lueurs : four du boulanger, forge de la fonderie, fenêtres de la bibliothèque (position relative à l'image, couleur, taille)
@@ -2750,13 +2950,14 @@ function bldFx(dt){
   }
 }
 function smoke(dt){
+  return;   // v7j : ancienne fumée à coordonnées saisies à la main (non vérifiées) coupée ; seule chimSmoke() fume, depuis le haut réel des cheminées
   if (lite) return;
   smokeT -= dt; if (smokeT > 0 || cam.z < .45) return; smokeT = .22;
   if (FX.filter(f => f.k === 'smoke').length > 40) return;
   for (const o of S.objs){
-    if (!CHIMNEY[o.type] || Math.random() > .55 || !working(o)) continue;
+    if (!CHIMNEY[o.type] || SPR[spriteKey(o)]?.sm || Math.random() > .55 || !working(o)) continue;   // v7h : les cheminées repérées sur les sprites ont la fumée douce de chimSmoke()
     const r = objScreenRect(o); if (r.cx < -50 || r.cx > W + 50 || r.top < -80 || r.top > H) continue;
-    const at = CHIMNEY[o.type]?.[tierOf(o.lv || 1) - 1]; if (!at) continue; const x = r.left + r.width * at[0], y = r.top + r.height * (at[1] + .03);
+    const vk = spriteKey(o).split('~')[1], at = (vk ? CHIMNEY[o.type + '~' + vk] : CHIMNEY[o.type])?.[tierOf(o.lv || 1) - 1]; if (!at) continue; const x = r.left + r.width * at[0], y = r.top + r.height * (at[1] + .03);
     FX.push({k: 'smoke', x: x + (Math.random() - .5) * 6, y, vx: 6 + Math.random() * 8, vy: -16 - Math.random() * 10, r: (9 + Math.random() * 5) * cam.z, t: 0, d: 2.4 + Math.random()});
   }
 }
@@ -2764,12 +2965,12 @@ const PROF = Q.has('prof') ? (window.__prof = {}) : null;
 const pt = (k, f) => { if (!PROF) return f(); const a = performance.now(); const r = f(); const e = PROF[k] ||= {n: 0, t: 0, max: 0}, d = performance.now() - a; e.n++; e.t += d; e.max = Math.max(e.max, d); return r; };
 // sonde : une image sur 90, on note tout dessin d'image qui couvre une grande partie de l'écran (pour trouver le flou)
 let probeN = 0;
-const rawDraw = CanvasRenderingContext2D.prototype.drawImage;
+const rawDraw = ctx.drawImage;   // la version protégée (images cassées sautées), pas celle du navigateur
 function probe(on){
   if (!on){ ctx.drawImage = rawDraw; return; }
   ctx.drawImage = function(im, ...a){ const dw = a.length >= 4 ? a[a.length - 2] : (im.width || 0), dh = a.length >= 4 ? a[a.length - 1] : (im.height || 0);
     if (dw * dh > W * H * .35){ const st = (new Error().stack || '').split('\n').slice(1, 4).map(l => (l.match(/(\w+)@|at (\w+)/) || [])[1] || l.trim().slice(0, 30)).join('<');
-      const rec = `${Math.round(dw)}x${Math.round(dh)} a${ctx.globalAlpha.toFixed(2)} ${ctx.globalCompositeOperation} src${im.width || im.naturalWidth}x${im.height || im.naturalHeight} ${st}`; if (!DIAG.big.includes(rec)){ DIAG.big.push(rec); if (DIAG.big.length > 12) __big.shift(); } }
+      const rec = `${Math.round(dw)}x${Math.round(dh)} a${ctx.globalAlpha.toFixed(2)} ${ctx.globalCompositeOperation} src${im.width || im.naturalWidth}x${im.height || im.naturalHeight} ${st}`; if (!DIAG.big.includes(rec)){ DIAG.big.push(rec); if (DIAG.big.length > 12) DIAG.big.shift(); } }
     return rawDraw.call(this, im, ...a); };
 }
 function step(t, dt){
@@ -2805,9 +3006,9 @@ setTimeout(welcomeBack, 1400);
 try { if (sessionStorage.getItem('vdp-welcome')){ sessionStorage.removeItem('vdp-welcome'); welcomeDone = true; welcomeBravo(); } } catch(e){}
 // v76-v77 : un colis ouvert pouvait rester bloqué (récompense jamais donnée) → on rend un colis rare, une seule fois
 if (!S.fixParcel77 && (S.lvl || 1) >= 3){ S.fixParcel77 = 1; (S.parcels ||= []).unshift(1); save(); setTimeout(() => toast('Un colis rare t’a été rendu (bug des colis corrigé)'), 2600); }
-setTimeout(() => { $('#intro').classList.add('hide'); document.body.classList.add('playing'); setTimeout(() => $('#intro').remove(), 700); legalGate(() => gateWelcome(() => { if (tuto.active()){ const BACK = {5: 4, 7: 6, 9: 8, 10: 8}; if (BACK[S.tuto]) S.tuto = BACK[S.tuto]; if (!S.tuto && !S.introSeen) setTimeout(() => cinema(INTRO, () => { S.introSeen = 1; save(); setTimeout(() => tuto.start(), 500); }, 'Le Village du Pôle'), 600); else setTimeout(() => tuto.start(), 700); } }));}, 400);
+setTimeout(() => { $('#intro').classList.add('hide'); document.body.classList.add('playing'); setTimeout(() => $('#intro')?.remove(), 700); legalGate(() => gateWelcome(() => { if (tuto.active()){ const BACK = {5: 4, 7: 6, 9: 8, 10: 8}; if (BACK[S.tuto]) S.tuto = BACK[S.tuto]; if (!S.tuto && !S.introSeen) setTimeout(() => cinema(INTRO, () => { S.introSeen = 1; save(); setTimeout(() => tuto.start(), 500); }, 'Le Village du Pôle'), 600); else setTimeout(() => tuto.start(), 700); } }));}, 400);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__v2 = {get S(){ return S; }, fits, startPlace: (t, x, y) => { ghost = {type: t, x, y}; showGhostUI(); }, get glide(){ return glide; }, get hold(){ return tutoHold - performance.now(); }, reminders: () => { armReminders(); const n = remindT.length; clearReminders(); return n; }, notify, cam, SPR, openPanel, tuto, screen: toScreen, centerOn, ICON, hud, gainXp, T, ripe, autoCollect, get autoT(){ return autoT; }};
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__v2 = {get S(){ return S; }, fits, placeCheck, get elves(){ return elves; }, get petW(){ return petW; }, get ghost(){ return ghost; }, get audio(){ return {actx, master, musicBus, musicOn}; }, startPlace: (t, x, y) => { ghost = {type: t, x, y}; showGhostUI(); }, get glide(){ return glide; }, get hold(){ return tutoHold - performance.now(); }, reminders: () => { armReminders(); const n = remindT.length; clearReminders(); return n; }, notify, cam, SPR, openPanel, tuto, screen: toScreen, centerOn, ICON, hud, gainXp, T, ripe, autoCollect, get autoT(){ return autoT; }, get labels(){ return labels; }, get labelMiss(){ return labelMiss; }, get hintRects(){ return hintRects; }};
 // sauvegarde : ouvrir un fichier
 document.addEventListener('change', e => { if (e.target.id !== 'loadfile' || !e.target.files?.[0]) return; e.target.files[0].text().then(saveLoad); });
 if (DEV) window.__pan = (x, y) => panTo(x, y);
