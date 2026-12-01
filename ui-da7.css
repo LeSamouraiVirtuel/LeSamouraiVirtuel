@@ -23,7 +23,7 @@
     linear-gradient(180deg,rgba(0,0,0,0) 0 21%,#4a2e1a 21%) ;
 }
 #tabbar::before{background:linear-gradient(90deg,var(--u-brass-3),var(--u-brass-1) 30%,var(--u-brass-2) 55%,var(--u-brass-1) 80%,var(--u-brass-3));box-shadow:0 1px 0 rgba(10,5,2,.55)}
-#tabbar b{color:#f6e7cf;text-shadow:0 1px 0 #1a0d05,0 0 3px rgba(0,0,0,.55)}
+#tabbar b{color:#f6e7cf;font-weight:400;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(26,13,5,.5)}
 #tabbar button.on{background:radial-gradient(ellipse 60% 70% at 50% 100%,rgba(255,214,150,.26),rgba(255,214,150,0))}
 #tabbar button.big::before{background:radial-gradient(circle at 50% 32%,#a9d98a,#4f9a3c 55%,#2c6b25 100%);border-color:#efe9dc;box-shadow:0 0 0 2px #163d12,inset 0 2px 2px rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.25),0 4px 8px rgba(0,0,0,.4)}
 #tabbar small{background:linear-gradient(180deg,var(--u-iron-1),var(--u-iron-2));box-shadow:0 0 0 1px var(--u-iron-rim)}
@@ -112,3 +112,231 @@
 /* ---------- dock PC ---------- */
 .dock button{background:radial-gradient(circle at 50% 25%,#fbfaf7,#ece4d4 60%,#d2c3a3);border-color:#9c7a52;box-shadow:inset 0 1px 0 #fff,0 3px 0 #6e4e2c,0 4px 0 2px rgba(30,18,8,.5),0 8px 12px rgba(10,16,30,.28)}
 .dock button.big{background:radial-gradient(circle at 50% 25%,#a9d98a,#4f9a3c 60%,#2c6b25);border-color:#163d12;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #1d521d,0 4px 0 2px rgba(30,18,8,.5),0 8px 12px rgba(10,16,30,.28)}
+
+/* ---------- DA v7m (itération 13, Jeu) : interface moins « jeu mobile ».
+   Même règle que la passe 06 : couleurs, fonds, ombres seulement. Aucune taille, marge, bordure ou police modifiée.
+   Moins de saturation (émaux plus profonds), reflets « gélule » retirés, ombres plus courtes et plus douces. ---------- */
+:root{--u-ever-1:#4f7a45;--u-ever-2:#2c5230;--u-ever-o:#173219;--u-wine-1:#a8453e;--u-wine-2:#7c2626;--u-wine-o:#3f1012}
+/* pastilles de notification : émail bordeaux mat, liseré crème moins blanc */
+.badge{background:linear-gradient(180deg,var(--u-wine-1),var(--u-wine-2));border-color:#eadfcb;box-shadow:0 0 0 1px var(--u-wine-o),0 1px 2px rgba(0,0,0,.30);-webkit-text-stroke-color:var(--u-wine-o)}
+/* avatar : cadre givre au lieu du bleu ciel ; niveau en fer forgé + chiffre laiton */
+#hud2 .me{background:linear-gradient(180deg,#e9eef2,#b9c6d2);border-color:#eee7da;box-shadow:0 0 0 1.5px #2a2c31,0 2px 4px rgba(0,0,0,.30)}
+#hud2 .me .lvl{background:linear-gradient(180deg,var(--u-iron-1),var(--u-iron-2));border-color:#d8c49a;color:#f3e2b8;box-shadow:0 0 0 1px #141518}
+/* titre (« Roi de l'Hiver ») : plaque de laiton patiné au lieu du vert fluo */
+#hud2 .title{background:linear-gradient(180deg,#8d6a35,#5e4520);border-color:#3a2a12;color:#f6e7c8}
+#hud2 .chipx.joy.boost{background:linear-gradient(180deg,#b9773a,#8a3f2a)!important}
+/* barre d'XP : givre bleu moins électrique */
+#xpbar i{background:linear-gradient(180deg,#bcd9ea 0,#6f9fc4 50%,#44709c 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+/* bouton central Construire (téléphone) et dock PC : vert sapin profond, cerclage crème */
+#tabbar button.big::before{background:radial-gradient(circle at 50% 32%,#7fa86b,var(--u-ever-1) 52%,var(--u-ever-2) 100%);border-color:#e9e1cf;box-shadow:0 0 0 2px var(--u-ever-o),inset 0 1px 1px rgba(255,255,255,.22),inset 0 -3px 4px rgba(0,0,0,.22),0 3px 6px rgba(0,0,0,.35)}
+.dock button.big{background:radial-gradient(circle at 50% 28%,#7fa86b,var(--u-ever-1) 58%,var(--u-ever-2));border-color:var(--u-ever-o);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 0 #1f3d22,0 3px 0 1px rgba(30,18,8,.45),0 6px 10px rgba(10,16,30,.24)}
+/* boutons : émail plus profond, relief plus court (2 px au lieu de 4+2), sans bande brillante */
+.btn{--c1:var(--u-ever-1);--c2:var(--u-ever-2);--lip:#21401f;--o:var(--u-ever-o);
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--c1),var(--c2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 3px rgba(0,0,0,.16),0 2px 0 var(--lip),0 3px 0 var(--o),0 5px 9px rgba(20,12,6,.22)}
+.btn.gold{--c1:#8a6a30;--c2:#5f4719;--lip:#4a360f;--o:#2f2208}
+.btn.blue{--c1:#56789a;--c2:#334f6d;--lip:#263c54;--o:#152536}
+.btn.red{--c1:var(--u-wine-1);--c2:var(--u-wine-2);--lip:#5a1a1a;--o:var(--u-wine-o)}
+#quest2 .claim,#hqch .hqgo{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--u-ever-1),var(--u-ever-2));border-color:var(--u-ever-o);-webkit-text-stroke-color:var(--u-ever-o)}
+#quest2 .claim{box-shadow:0 2px 0 #1f3d22,0 4px 7px rgba(20,12,6,.2)}
+/* étiquettes Chapitre / Défi : bordeaux et laiton mats */
+#quest2 .tag{background:linear-gradient(180deg,var(--u-wine-1),var(--u-wine-2));border-color:var(--u-wine-o);-webkit-text-stroke-color:var(--u-wine-o);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+#hqch .tag{background:linear-gradient(180deg,#a8823f,#7a5a22);border-color:#45310e;-webkit-text-stroke-color:#45310e;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+#quest2 .qbar i,.work .bar i{background:linear-gradient(180deg,#8fbd7c,#4f8645 55%,#36693a)}
+/* fermer : émail bordeaux mat */
+.x{background:radial-gradient(circle at 50% 32%,#b8584e,var(--u-wine-2) 64%,#5e1a1b);border-color:#eadfcb;box-shadow:0 0 0 2px var(--u-wine-o),0 2px 0 1px var(--u-wine-o),0 4px 8px rgba(20,12,6,.3)}
+/* fenêtres : ombre portée plus douce et plus courte (moins « carte de jeu ») */
+#sheet,.mcard{box-shadow:inset 0 0 0 6px var(--u-wood-mid),inset 0 0 0 8px var(--u-wood-ring),0 3px 0 rgba(30,18,8,.38),0 16px 34px rgba(10,6,2,.40)}
+/* cartes du menu : papier mat, filet bois fin au lieu du blanc vif */
+.card:not(.locked){box-shadow:inset 0 0 0 1px rgba(122,86,50,.20),0 1px 2px rgba(40,24,10,.12)}
+/* pastilles de la barre du bas (compteurs) */
+#tabbar small{box-shadow:0 0 0 1px rgba(214,224,236,.18)}
+#banner .rib{background:linear-gradient(180deg,var(--u-wine-1),var(--u-wine-2) 62%,#651a1c)}
+/* v97 — mode déplacer (bâtiments, sapins, décors) */
+#movebar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;width:min(calc(100vw - 24px),520px);box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(18,26,48,.92);border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#movebar[hidden]{display:none}
+#movebar span{flex:1;display:flex;flex-direction:column;min-width:0;color:#e9f1ff;font:500 14px/1.25 Fredoka,sans-serif}
+#movebar span b{font:700 16px/1.2 var(--display,Fredoka),sans-serif;color:#fff}
+#movebar span.ok{color:#9ff0a8}#movebar span.ko{color:#ffb3b8}
+#movebar .btn{flex:none;width:auto;padding:0 18px;height:46px;font-size:17px}
+body.moving #tabbar,body.moving #bottom,body.moving #sideR,body.moving #quest2,body.moving #hqch,body.moving #upban{opacity:0!important;pointer-events:none!important}
+body.moving #sideL2 > button:not(#b-move){opacity:.0;pointer-events:none}
+body.moving #b-move{box-shadow:0 0 0 3px #3aa8ff,0 0 14px 4px rgba(58,168,255,.8)!important}
+/* v97 — pêche : textes sur pastille sombre (lisibles sur la glace claire), carte de prise aux couleurs de rareté */
+#mg.mg-fish{background:#cfe2f4!important}
+#mg.mg-fish .fx-hint{left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 96px);top:calc(env(safe-area-inset-top,0px) + 60px)!important;padding:8px 16px;border-radius:18px;background:rgba(22,30,60,.86);box-shadow:0 4px 12px rgba(0,0,0,.25);font:400 17px/1.25 var(--display)!important;-webkit-text-stroke:0!important;color:#fff!important;text-align:center}
+#mg.mg-fish .fx-hint:empty{display:none}
+#mg.mg-fish .fx-hint[data-k=gold]{color:#ffd84a!important}#mg.mg-fish .fx-hint[data-k=good]{color:#9ff0c0!important}#mg.mg-fish .fx-hint[data-k=warn]{color:#ffc27a!important}#mg.mg-fish .fx-hint[data-k=bad]{color:#ffb3bd!important}
+#mg.mg-fish .fx-net{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)!important;font-size:17px!important;padding:12px 26px!important;box-shadow:0 4px 0 #1d2547}
+#mg.mg-fish .fx-res .fx-rar{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--ri);color:#fff;font:400 14px var(--display);letter-spacing:.3px}
+#mg.mg-fish .fx-res .fx-perf{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:999px;background:#ffd84a;color:#1d2547;font:400 14px var(--display)}
+#mg.mg-fish .fx-res .fx-fish{filter:drop-shadow(0 0 14px var(--rc,#fff)) drop-shadow(0 3px 2px rgba(0,0,0,.25));margin:6px 0}
+#mg.mg-fish .fx-res .fx-tip{font-size:14px;color:#4a4f66;margin:6px 0}
+#mg.mg-fish .fx-res p{font-size:15px}
+/* v97 — contrastes WCAG (audit 12 formats, 25.11) : textes sous 4,5:1 foncés, sans changer les tailles des boîtes */
+.meta,.why,#sheet .meta{color:#6a3f22}
+.offer .ptag,.pack .ptag{background:#c62f35}
+.lnk{color:#0a3f9e}
+i.i.xp{background:linear-gradient(180deg,#5bb8ee,#1a5fb0)!important}
+.rg small{color:#55463a}.rg .use{color:#24562a}
+.rg b em{background:#3a4458}
+.wrapbtn small{color:#5e4c38}
+.xpack.feat{background:linear-gradient(135deg,#0c4a74,#1f78b4 60%,#2f86c0)}
+.xpack.feat .xpinfo small,.xpack.feat .xpinfo b{text-shadow:0 1px 2px rgba(0,20,40,.55)}
+#hud2 #xpbar b{font-size:10.5px}
+/* v97 — panneau Pêche : chances en 2 colonnes sur téléphone (« Légendaire » sortait du cadre), couleurs foncées lisibles */
+.fodds .fo b{color:var(--ri,var(--rc))}
+.fodds .fo small{color:#4a2f18}
+.fodds .fo em{display:block;white-space:nowrap;opacity:1;color:#6a5540}
+@media (max-width:460px){.fodds{grid-template-columns:repeat(2,minmax(0,1fr))}.fodds .fo{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:6px 10px;text-align:left}.fodds .fo b{font-size:17px}.fodds .fo small{font-size:12px!important;text-align:right}}
+.fpity b{color:#6a4a2c}
+#sheet h3 .oddsb{display:inline-flex;vertical-align:middle;margin-left:8px}
+.fshop .fs small{color:#5a4632}
+/* v97 — 2e passe contrastes (audit APRÈS) : textes clairs gardés sur les cartes sombres, derniers textes sous 4,5:1 */
+.xpack .meta,.xpack small.meta,.offer.gold .meta{color:#ecebff}
+.offer .ptag,.pack .ptag{background:#a8232a!important}
+.need b{color:#b81d29}.need.have b{color:#1d6b33}
+.rg b em{background:#2a3142}
+i.i.xp{background:linear-gradient(180deg,#3f9be0,#154e93)!important}
+.letter i{color:#5e4422}
+.lnk{color:#08337f}
+/* v97 — pêche en paysage (hauteur < 560 px) : le filet passe en haut à gauche pour ne pas couvrir la jauge */
+@media (max-height:560px){#mg.mg-fish .fx-net{left:12px!important;right:auto!important;transform:none!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important;padding:8px 16px!important;font-size:15px!important}#mg.mg-fish .fx-hint{top:calc(env(safe-area-inset-top,0px) + 62px)!important;font-size:15px!important}}
+
+/* v97 — 3e passe contrastes (relecture des captures, 25/11 19:50) */
+/* Le « Double récompense » du pass : #sheet .meta (spécificité plus haute) gardait le brun 6a3f22 sur le violet */
+#sheet .offer.gold .meta,#sheet .offer.gold small.meta{color:#ecebff!important}
+/* Badge -80 % : le rouge a8232a faisait 3,4 à 4,3:1 (bords du badge mélangés au jaune) */
+.offer .ptag,.pack .ptag{background:#7a1218!important;color:#fff!important}
+/* « 0/2 » des lettres est dans .bi b, pas dans .need b — d'où l'échec de la 2e passe (4,2:1) */
+.bi b{color:#9b1520!important}
+.bi.have b{color:#1a5c2c!important}
+.fodds .fo{background:#fffef8}
+i.i.xp{background:linear-gradient(180deg,#2e86c8,#0c3a70)!important;border-color:#0a2a52!important}
+.letter i{color:#4a3318}
+.rg b em{background:#1e2430;color:#fff}
+
+#movebar #mv-undo{flex:none;width:auto;padding:0 14px;height:46px;font-size:16px}
+
+
+/* ========== v98 — photos MC Colomb (v96 en ligne, Android Chrome, 25/11 18:10) ========== */
+/* Empêche le mode sombre automatique d'Android/Chrome de tout inverser (panneau terne, titres saumon, ciel bleu nuit). */
+html,body,#sheet,#modal,.mcard{color-scheme:only light;forced-color-adjust:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Titres de section : plus de saumon peu contrasté, encre bordeaux lisible sur le parchemin. */
+#sheet h3,.mcard h3,#sheet h3{color:#5a2410!important}
+
+/* Texte d'aide du chalet : même police que le reste, taille plafonnée, pas d'inflation Android. */
+#sheet .job .jr,#sheet .job .jr .meta,#sheet .job small.meta{
+  display:block;font-family:var(--body),Fredoka,system-ui,sans-serif!important;
+  font-size:13px!important;font-weight:500;line-height:1.35;color:#4a2c16!important;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  white-space:normal;overflow-wrap:anywhere;max-width:100%;
+}
+/* Boutique : « Disponible encore » et métas sur fond bleu/or — plus le brun du chalet (2,1:1). */
+#sheet .xpack .meta,#sheet .xpack small.meta,#sheet .offer .meta,#sheet .offer small.meta,
+#sheet .xpack.feat small.meta,#sheet .offer.gold .meta,#sheet .offer.gold small.meta{
+  color:#fffdf6!important;text-shadow:0 1px 0 rgba(0,20,40,.55);
+}
+.say2{background:#fffdf8;color:#4a2c16}
+.say2>b:first-child{color:#6b1420!important}
+
+/* Boutons v99 : crème sur vert émeraude profond (≥ 4,5:1), liseré lumineux (pas terne). Désactivé : encre sombre, y compris dans #sheet (spécificité). */
+.btn,.btn.sm,.btn.wide,#sheet .btn,#sheet .btn.sm{
+  -webkit-text-stroke:0!important;-webkit-text-stroke-width:0!important;
+  color:#fffef6!important;text-shadow:0 1px 0 rgba(8,24,8,.75);
+}
+.btn:not(.blue):not(.gold):not(.red):not(.grey),.btn.green{
+  --c1:#1e7a2c;--c2:#0f5a24;--lip:#b8dc7a;--o:#0a3a16;
+  background:linear-gradient(180deg,rgba(255,255,255,.16) 0,rgba(255,255,255,0) 36%),linear-gradient(180deg,var(--c1),var(--c2));
+  box-shadow:inset 0 1px 0 rgba(255,255,220,.4),inset 0 -2px 3px rgba(0,0,0,.16),0 0 0 1px #d7ef9a,0 2px 0 var(--lip),0 3px 0 var(--o),0 5px 9px rgba(20,12,6,.22);
+}
+.btn.grey,.btn[disabled],#sheet .btn[disabled],#sheet .btn.grey,#sheet .btn.grey[disabled]{
+  --c1:#d4cfc4;--c2:#a8a295;--lip:#6e695e;--o:#4a463e;
+  color:#2a2418!important;text-shadow:none;filter:none!important;opacity:1;
+}
+
+/* Illustration du chalet : ciel de fin d'après-midi et neige, plus un fond bleu nuit plat. */
+.scene.sc-house{
+  background:
+    radial-gradient(ellipse 90% 55% at 78% 0%,rgba(255,220,160,.55),rgba(255,220,160,0) 55%),
+    radial-gradient(ellipse 90% 50% at 50% 100%,#fff 0,#eef4fb 42%,rgba(238,244,251,0) 44%),
+    linear-gradient(180deg,#5e8fc4 0,#b7d4ee 48%,#eef4fa 100%)!important;
+}
+.scene.sc-house::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;
+  background:
+    linear-gradient(180deg,transparent,rgba(255,255,255,.55) 70%,#f7fbff),
+    repeating-linear-gradient(90deg,transparent 0 18px,rgba(30,70,50,.28) 18px 28px,transparent 28px 46px);
+  clip-path:polygon(0 100%,0 62%,6% 48%,10% 70%,16% 40%,22% 68%,28% 36%,34% 66%,42% 30%,50% 60%,58% 34%,66% 64%,74% 28%,82% 58%,90% 38%,100% 55%,100% 100%);
+}
+
+/* Popup Bravo : voile sombre (plus laiteux), titre et sous-titre lisibles, tuiles dans la DA, bouton net. */
+#modal.bravo,#modal.cere.bravo{background:rgba(16,10,6,.84)!important}
+#modal.bravo .mcard,#modal.cere.bravo .mcard{background:none;border:0;box-shadow:none;overflow:visible}
+#modal.bravo h2,#modal.cere.bravo h2,#modal.bravo h2.long{
+  font-size:clamp(28px,8.5vw,44px)!important;letter-spacing:.04em;
+  color:#f3e6cf!important;-webkit-text-stroke:0!important;text-shadow:0 2px 0 #2a140c;
+  background:linear-gradient(180deg,#8a1a24,#5a1018);border:2px solid #c4a15a;border-radius:14px;
+  padding:8px 22px 10px;line-height:1.1;text-transform:uppercase;
+}
+#modal.bravo small,#modal.cere.bravo small{
+  display:inline-block;margin-top:2px;padding:6px 14px;border-radius:999px;
+  background:rgba(22,14,8,.9);color:#f3e6cf!important;font-size:14px!important;
+  letter-spacing:.04em;text-transform:uppercase;line-height:1.3;max-width:90%;
+  overflow-wrap:anywhere;white-space:normal;
+}
+.rcard{background:linear-gradient(160deg,#7a2a1c,#4a1810)!important;border:3px solid #f3e6cf!important;box-shadow:0 0 0 2px #3a1c0c,0 6px 14px rgba(0,0,0,.45)!important}
+.rcard b{color:#fffef6!important;-webkit-text-stroke:0!important;text-shadow:0 1px 0 #2a140c}
+.rcard.r-coins,.rcard.r-stars{background:linear-gradient(160deg,#f0d56a,#c48a18)!important;box-shadow:0 0 0 2px #5a3a08,0 6px 14px rgba(0,0,0,.4)!important}
+.rcard.r-coins b,.rcard.r-stars b{color:#2a1a08!important;text-shadow:0 1px 0 rgba(255,240,200,.6)}
+.rcard.r-wood,.rcard.r-cookies,.rcard.r-fabric,.rcard.r-ice,.rcard.r-gold{background:linear-gradient(160deg,#5a7a3a,#2d4a22)!important;box-shadow:0 0 0 2px #1a2e14,0 6px 14px rgba(0,0,0,.4)!important}
+.rcard.r-xp{background:linear-gradient(160deg,#5aa6d8,#1a4e86)!important;box-shadow:0 0 0 2px #0c3260,0 6px 14px rgba(0,0,0,.4)!important}
+.okc{width:68px;height:68px;background:radial-gradient(circle at 50% 32%,#ffe98a,#d4a116)!important;border:3px solid #fffef6!important;box-shadow:0 0 0 2px #5a3a08,0 5px 0 #5a3a08,0 0 18px rgba(255,210,80,.7)!important}
+
+/* Astuce de chapitre : plus de texte coupé à « la … ». */
+#quest2{width:min(250px,64vw)!important}
+#quest2 b{white-space:normal!important;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:1.25;word-break:break-word}
+#quest2.done b{white-space:normal!important;-webkit-line-clamp:2;text-overflow:unset}
+
+/* v100 : onglet inactif plus lisible, coûts des cartes, titre de la carte « ligne cassée » */
+#sheet .tabs button{color:#2a160c!important}
+#sheet .tabs button.on{color:#2a160c!important}
+#sheet .card .chip,#sheet .costs .chip{color:#3a2210}
+#mg.mg-fish .fx-res h2,#mg.mg-fish .mg-card h2{
+  color:#2a1a0e!important;-webkit-text-stroke:0!important;text-shadow:none!important;paint-order:normal;
+}
+#mg.mg-fish .fx-res small{color:#4a2c16}
+#mg.mg-fish .fx-res .fx-tip{color:#3a3348}
+
+
+/* v101 : carte d echec de peche — encre, offre et boutons lisibles, sans debordement sur le lac */
+#mg.mg-fish .fx-res{
+  background:linear-gradient(180deg,#fffdf8,#f3e6cf);
+  border:3px solid #3a2210;
+  overflow:hidden;
+  isolation:isolate;
+}
+#mg.mg-fish .fx-res p b{color:#2f3d4c!important}
+#mg.mg-fish .fx-res .fx-offer{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;
+  background:#fff3df;border:2px solid #c4a15a;border-radius:12px;padding:8px 10px;margin:8px 0;width:100%;
+  box-sizing:border-box;overflow:hidden;
+}
+#mg.mg-fish .fx-res .fx-offer-txt{min-width:0;text-align:left}
+#mg.mg-fish .fx-res .fx-offer b{color:#2a160c;font-size:15px}
+#mg.mg-fish .fx-res .fx-offer small{
+  display:block;color:#3a2210!important;font-size:12px;line-height:1.35;
+  text-transform:none!important;letter-spacing:0!important;font-family:var(--body),Fredoka,sans-serif;
+  white-space:normal;overflow-wrap:anywhere;
+}
+#mg.mg-fish .fx-res .acts{
+  display:flex;flex-direction:column;width:100%;gap:8px;margin-top:6px;
+}
+#mg.mg-fish .fx-res .acts .btn{
+  width:100%;flex:none;margin:0;position:relative;z-index:1;
+}
+#mg.mg-fish .fx-res .acts .btn.blue{
+  --c1:#2d5a86;--c2:#1a3a5c;--lip:#c9dff4;--o:#0c2238;
+  color:#fffef6!important;
+}

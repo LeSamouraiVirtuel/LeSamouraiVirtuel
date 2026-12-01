@@ -76,6 +76,7 @@ async function loadPack(){
   const r = await fetch(ROOT + 'assets/pack/pack.json', {cache: 'no-cache'}).catch(() => null);
   if (!r || !r.ok) return false;
   const P = await r.json(), dir = ROOT + 'assets/pack/', q = '?v=' + P.v;
+  const WIN7 = await fetch(dir + 'windows-v7.json' + q, {cache: 'no-cache'}).then(x => x.ok ? x.json() : {}).catch(() => ({}));
   const keys = Object.keys(P.spr); let done = 0;
   const img = src => new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // Mémoire des iPhone : on ne charge tout de suite que ce qui sert partout (sol, forêts, lutins, chantiers, allées, décor)
@@ -89,11 +90,11 @@ async function loadPack(){
   const bitmap = async src => { const r = await fetch(src); if (!r.ok) throw new Error('image ' + src); const bl = await r.blob();
     if (window.createImageBitmap){ try { return await createImageBitmap(bl); } catch(e){} }
     const i = await img(URL.createObjectURL(bl)); return i; };
-  const lazy = (k, m) => { let c = null, busy = false; SPR[k] = {ax: m.ax, ay: m.ay, w: m.w, h: m.h, sm: m.sm, get canvas(){ if (!c && !busy){ busy = true; bitmap(dir + m.f + q).then(b => { c = b; DIAG.spr[k] = b.width + 'x' + b.height; }).catch(() => { busy = false; }); } return c || {complete: false}; }}; };
+  const lazy = (k, m) => { let c = null, busy = false; SPR[k] = {ax: m.ax, ay: m.ay, w: m.w, h: m.h, sm: m.sm, win: WIN7[k], get canvas(){ if (!c && !busy){ busy = true; bitmap(dir + m.f + q).then(b => { c = b; DIAG.spr[k] = b.width + 'x' + b.height; }).catch(() => { busy = false; }); } return c || {complete: false}; }}; };
   const now0 = keys.filter(eager);
   for (const k of keys) if (!eager(k)) lazy(k, P.spr[k]);
   await Promise.all(now0.map(async k => { const m = P.spr[k], b = await bitmap(dir + m.f + q); DIAG.spr[k] = (b.width || b.naturalWidth) + 'x' + (b.height || b.naturalHeight);
-    SPR[k] = {canvas: b, ax: m.ax, ay: m.ay, w: m.w, h: m.h, sm: m.sm}; bar(.05 + .9 * ++done / now0.length); }));
+    SPR[k] = {canvas: b, ax: m.ax, ay: m.ay, w: m.w, h: m.h, sm: m.sm, win: WIN7[k]}; bar(.05 + .9 * ++done / now0.length); }));
   for (const [k, f] of Object.entries(P.icon)) ICON[k] = dir + f + q;
   for (const [k, f] of Object.entries(P.thumb)) thumbs[k] = dir + f + q;
   portrait = dir + P.portrait + q; buildIcon = dir + P.buildIcon + q;
@@ -123,9 +124,10 @@ const SVGI = {
   missions: svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="14" y="10" width="36" height="46" rx="5" fill="#fff6e6" stroke="#2e202c" stroke-width="3"/><rect x="24" y="6" width="16" height="9" rx="3" fill="#b5652c" stroke="#2e202c" stroke-width="3"/><path d="M20 26l4 4 7-8M20 40l4 4 7-8" fill="none" stroke="#2f9e44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 28h9M36 42h9" stroke="#2e202c" stroke-width="3" stroke-linecap="round"/></svg>`),
   pass: svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 20h48v8a5 5 0 0 0 0 10v8H8v-8a5 5 0 0 0 0-10z" fill="#ffd34a" stroke="#2e202c" stroke-width="3" stroke-linejoin="round"/><path d="M22 18l4-8 6 6 6-6 4 8" fill="#e5383b" stroke="#2e202c" stroke-width="3" stroke-linejoin="round"/><path d="M32 25l2.6 5.4 5.9.7-4.4 4 1.2 5.8L32 38l-5.3 2.9 1.2-5.8-4.4-4 5.9-.7z" fill="#e5383b" stroke="#2e202c" stroke-width="1.6"/></svg>`),
 };
-ICON.paper = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2e202c" stroke-width="3" stroke-linejoin="round"><path d="M10 20l34-10 10 34-34 10z" fill="#e5383b"/><path d="M27 15l10 34" stroke="#ffd34a" stroke-width="6"/><path d="M27 15l10 34" fill="none"/><path d="M16 37l34-10" stroke="#ffd34a" stroke-width="6"/></g><path d="M18 24l4 1M40 18l3 2M44 40l2 3M22 46l3-1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="31" r="6" fill="#ffd34a" stroke="#2e202c" stroke-width="3"/></svg>`);
+if (!ICON.paper) ICON.paper = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2e202c" stroke-width="3" stroke-linejoin="round"><path d="M10 20l34-10 10 34-34 10z" fill="#e5383b"/><path d="M27 15l10 34" stroke="#ffd34a" stroke-width="6"/><path d="M27 15l10 34" fill="none"/><path d="M16 37l34-10" stroke="#ffd34a" stroke-width="6"/></g><path d="M18 24l4 1M40 18l3 2M44 40l2 3M22 46l3-1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="31" r="6" fill="#ffd34a" stroke="#2e202c" stroke-width="3"/></svg>`);
 if (!ICON.ice) ICON.ice = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#1d2b4a" stroke-width="3" stroke-linejoin="round"><path d="M20 52 12 30l8-16 8 16z" fill="#7fd3ff"/><path d="M44 54 34 26l10-20 10 20z" fill="#a9e6ff"/><path d="M32 58 24 34l8-14 8 14z" fill="#4fb4f5"/></g><path d="M40 12l-4 10M18 20l-3 7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="58" rx="22" ry="3" fill="#1d2b4a" opacity=".25"/></svg>`);
 if (!ICON.cookies) ICON.cookies = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="33" r="26" fill="#2e202c"/><circle cx="32" cy="31" r="23" fill="#c8793a"/><circle cx="32" cy="31" r="23" fill="none" stroke="#e9a35f" stroke-width="3" stroke-dasharray="4 5"/><circle cx="32" cy="31" r="18" fill="#b5652c"/><circle cx="25" cy="26" r="3.2" fill="#fff6e8"/><circle cx="39" cy="25" r="3.2" fill="#fff6e8"/><circle cx="33" cy="35" r="3.2" fill="#ff4d6a"/><circle cx="24" cy="38" r="2.6" fill="#7ad36b"/><circle cx="41" cy="38" r="2.6" fill="#fff6e8"/><path d="M14 22a20 20 0 0 1 14-12" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`);
+$('#i-move').src = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2e202c" stroke-width="3" stroke-linejoin="round"><path d="M32 4l10 11h-6v13h13v-6l11 10-11 10v-6H36v13h6L32 60 22 49h6V36H15v6L4 32l11-10v6h13V15h-6z" fill="#3aa8ff"/></g><circle cx="32" cy="32" r="6" fill="#ffd34a" stroke="#2e202c" stroke-width="3"/></svg>`);
 $('#h-coins img').src = ICON.coins; $('#h-avatar').src = portrait; $('#i-village').src = thumbs.santa;
 for (const im of document.querySelectorAll('.resimg')) im.src = ICON[im.dataset.r];
 $('#i-orders').src = thumbs.orders; $('#i-daily').src = thumbs.gifts; $('#i-album').src = ICON.train; $('#i-advent').src = ICON.bell; $('#i-games').src = ICON.mg_sleigh; $('#i-parcels').src = thumbs.gifts; ICON.parcel = thumbs.gifts; $('#i-shop').src = SVGI.shop; $('#i-missions').src = SVGI.missions; $('#i-pass').src = SVGI.pass; $('#i-market').src = thumbs.letters; $('#i-barn').src = thumbs.storage; $('#i-build').src = buildIcon;
@@ -401,43 +403,80 @@ function speedCost(o){ return T.speedStars(workEnd(o) - now()); }
    RENDU
    ===================================================================== */
 const flakes = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), s: .5 + Math.random(), v: .3 + Math.random() * .5}));
-let ghost = null;          // placement en cours {type, x, y, move?: obj}
+const FLAKE = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); const g = x.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(230,240,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); return c; })();
+let ghost = null;          // placement en cours {type, x, y, move?: obj, live?: 1 (glissé en mode déplacer)}
+let moveMode = false;      // mode « déplacer » : on attrape n'importe quel bâtiment ou décor et on le pose ailleurs
 let selObj = null;
 function objScreenRect(o){
   const spr = SPR[spriteKey(o)], b = B(o), c = toScreen(o.x + b.w / 2, o.y + b.h / 2);
   return {left: c.x - spr.ax * cam.z, top: c.y - spr.ay * cam.z, width: spr.w * cam.z, height: spr.h * cam.z, cx: c.x, cy: c.y};
 }
-/** Placement case par case : 'ok', 'off' (hors du terrain ouvert), 'occ' (occupée par un objet qu'on ne peut pas ranger), 'gap' (marge d'un bâtiment). */
+/** Placement case par case : 'ok', 'off', 'occ', 'gap', 'push' (décor qui sera déplacé à côté, jamais perdu). */
+function overlaps(ax, ay, aw, ah, bx, by, bw, bh){ return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }
+function inOpen(tx, ty){ return tx >= 0 && ty >= 0 && tx < T.MAP && ty < T.MAP && S.chunks.includes(`${Math.floor(tx / T.CHUNK)},${Math.floor(ty / T.CHUNK)}`); }
+// un bâtiment neuf peut se poser sur une allée, un sapin ou une déco (ils sont alors rangés). En DÉPLACEMENT : on ne perd plus rien.
+const clearable = o => o.wild || ['deco', 'path'].includes(B(o).kind);
+const shoveable = o => o.wild || B(o).kind === 'deco';   // les allées restent sous le bâtiment, on ne les efface plus en déplaçant
+const under = (type, x, y, ignore, pred = clearable) => { const b = BUILDINGS[type]; return S.objs.filter(o => o !== ignore && pred(o) && (() => { const ob = B(o); return overlaps(x, y, b.w, b.h, o.x, o.y, ob.w, ob.h); })()); };
+/** Trouve une case libre voisine pour chaque décor / sapin sous l'empreinte. null = pas de place, on refuse. N'écrit rien. */
+function planDisplace(type, x, y, ignore){
+  const b = BUILDINGS[type], L = under(type, x, y, ignore, shoveable);
+  if (!L.length) return [];
+  const parked = [], taken = (tx, ty, ow, oh) => {
+    if (overlaps(tx, ty, ow, oh, x, y, b.w, b.h)) return true;
+    for (const p of parked){ const pb = B(p.o); if (overlaps(tx, ty, ow, oh, p.x, p.y, pb.w, pb.h)) return true; }
+    for (const o of S.objs){
+      if (o === ignore || L.includes(o)) continue;
+      const ob = B(o); if (overlaps(tx, ty, ow, oh, o.x, o.y, ob.w, ob.h)) return true;
+    }
+    return false;
+  };
+  for (const o of [...L].sort((a, c) => a.x - c.x || a.y - c.y)){
+    const ob = B(o); let found = null;
+    outer: for (let r = 1; r <= 14; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++){
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const nx = o.x + dx, ny = o.y + dy; let ok = true;
+      for (let i = 0; i < ob.w; i++) for (let j = 0; j < ob.h; j++) if (!inOpen(nx + i, ny + j)) ok = false;
+      if (!ok || taken(nx, ny, ob.w, ob.h)) continue;
+      found = {o, x: nx, y: ny}; break outer;
+    }
+    if (!found) return null;
+    parked.push(found);
+  }
+  return parked;
+}
+function applyDisplace(plan){
+  if (!plan || !plan.length) return;
+  for (const p of plan){ p.o.x = p.x; p.o.y = p.y; }
+  toast(plan.length === 1 ? (plan[0].o.wild ? 'Sapin déplacé à côté' : 'Décor déplacé à côté') : `${plan.length} décors déplacés à côté`);
+}
 function placeCheck(type, x, y, ignore){
   const b = BUILDINGS[type], big = !['deco', 'path'].includes(b.kind), cells = []; let why = '';
   for (let i = 0; i < b.w; i++) for (let j = 0; j < b.h; j++){
     const tx = x + i, ty = y + j; let st = 'ok';
-    if (tx < 0 || ty < 0 || tx >= T.MAP || ty >= T.MAP || !S.chunks.includes(`${Math.floor(tx / T.CHUNK)},${Math.floor(ty / T.CHUNK)}`)){ st = 'off'; why ||= 'Hors du terrain ouvert'; }
-    else { const hit = S.objs.find(o => o !== ignore && tx >= o.x && tx < o.x + B(o).w && ty >= o.y && ty < o.y + B(o).h && !(big && clearable(o)));
-      if (hit){ st = 'occ'; why ||= `Case occupée : ${hit.wild ? 'sapin' : B(hit).name}`; }
+    if (!inOpen(tx, ty)){ st = 'off'; why ||= 'Hors du terrain ouvert'; }
+    else { const hit = S.objs.find(o => o !== ignore && tx >= o.x && tx < o.x + B(o).w && ty >= o.y && ty < o.y + B(o).h && !(big && (B(o).kind === 'path' || (!ignore && clearable(o)))));
+      if (hit){ if (big && ignore && shoveable(hit)){ st = 'push'; why ||= 'Les décors seront déplacés à côté'; }
+        else { st = 'occ'; why ||= `Case occupée : ${hit.wild ? 'sapin' : B(hit).name}`; } }
       else if (big){ const near = S.objs.find(o => { if (o === ignore || !T.isBld(o)) return false; const ob = B(o), g = T.gapOf(b, ob); return tx >= o.x - g && tx < o.x + ob.w + g && ty >= o.y - g && ty < o.y + ob.h + g; });
         if (near){ st = 'gap'; why ||= `Trop près : ${B(near).name} (laisse ${T.gapOf(b, B(near))} case libre autour)`; } } }
     cells.push({x: tx, y: ty, s: st});
   }
-  return {ok: cells.every(c => c.s === 'ok'), cells, why};
+  if (ignore && big){ const plan = planDisplace(type, x, y, ignore); if (plan == null){ for (const c of cells) if (c.s === 'push') c.s = 'occ'; why = 'Pas assez de place à côté pour les décors'; } }
+  return {ok: cells.every(c => c.s === 'ok' || c.s === 'push'), cells, why};
 }
 function fits(type, x, y, ignore){
   const b = BUILDINGS[type];
-  for (let i = 0; i < b.w; i++) for (let j = 0; j < b.h; j++){
-    const tx = x + i, ty = y + j;
-    if (tx < 0 || ty < 0 || tx >= T.MAP || ty >= T.MAP) return false;
-    if (!S.chunks.includes(`${Math.floor(tx / T.CHUNK)},${Math.floor(ty / T.CHUNK)}`)) return false;
-  }
+  for (let i = 0; i < b.w; i++) for (let j = 0; j < b.h; j++) if (!inOpen(x + i, y + j)) return false;
   const big = !['deco', 'path'].includes(b.kind);
-  for (const o of S.objs){ if (o === ignore) continue; const ob = B(o); if (x < o.x + ob.w && x + b.w > o.x && y < o.y + ob.h && y + b.h > o.y && !(big && clearable(o))) return false; }
+  for (const o of S.objs){ if (o === ignore) continue; const ob = B(o); if (overlaps(x, y, b.w, b.h, o.x, o.y, ob.w, ob.h) && !(big && (ob.kind === 'path' || (!ignore && clearable(o))))) return false; }
+  if (ignore && big && planDisplace(type, x, y, ignore) == null) return false;
   return T.spotFree(S, type, x, y, ignore);
 }
-// un bâtiment peut se poser sur une allée, un sapin sauvage ou une déco : ils sont rangés automatiquement (déco achetée remboursée)
-const clearable = o => o.wild || ['deco', 'path'].includes(B(o).kind);
-const under = (type, x, y, ignore) => { const b = BUILDINGS[type]; return S.objs.filter(o => o !== ignore && clearable(o) && (() => { const ob = B(o); return x < o.x + ob.w && x + b.w > o.x && y < o.y + ob.h && y + b.h > o.y; })()); };
 const refund = o => o.wild || o.free ? 0 : Math.round((BUILDINGS[o.type].cost?.coins || 0) / 2);
 function clearUnder(type, x, y, ignore){
-  if (['deco', 'path'].includes(BUILDINGS[type].kind)) return;
+  // uniquement pour une CONSTRUCTION neuve (pas un déplacement)
+  if (['deco', 'path'].includes(BUILDINGS[type].kind) || ignore) return;
   const L = under(type, x, y, ignore); if (!L.length) return;
   const c = L.reduce((a, o) => a + refund(o), 0); S.objs = S.objs.filter(o => !L.includes(o)); if (c) S.coins += c;
   toast(`${L.length} élément${L.length > 1 ? 's' : ''} du décor rangé${L.length > 1 ? 's' : ''}${c ? ` (+${c} pièces)` : ''}`);
@@ -456,9 +495,11 @@ function zoneGround(cx, cy, z){
   if (z.feat === 'lake'){
     const lx = X + 5.5, ly = Y + 5.5;
     isoBlob(lx, ly, 3.1, 'rgba(255,255,255,.9)'); isoBlob(lx, ly, 2.8, '#9fd6f5'); isoBlob(lx - .4, ly - .4, 2.1, '#c4e8fb');
-    { const h = toScreen(lx + .6, ly + .6), z = cam.z; ctx.fillStyle = '#1f4a7a'; ctx.beginPath(); ctx.ellipse(h.x, h.y, 14 * z, 7 * z, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * z; ctx.stroke();
-      // Claude 25/11 (test de lisibilité v7k) : l'étiquette « Pêche » n'est plus peinte ici, au sol (sous les bulles et sous le voile du ciel : cachée par une bulle et pâlie sur PC) ;
-      // on note sa place, et elle passe par labelSpot avec les autres étiquettes (voir lakeLabels plus bas)
+    { const h = toScreen(lx + .6, ly + .6), z = cam.z;
+      // reflet précalculé, juste déplacé (pas de createLinearGradient à chaque trame)
+      const sh = Math.sin(tm * .7) * 8 * z;
+      ctx.globalAlpha = .75; ctx.drawImage(ICE_GLINT, h.x - 26 * z + sh, h.y - 12 * z, 52 * z, 24 * z); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#1f4a7a'; ctx.beginPath(); ctx.ellipse(h.x, h.y, 14 * z, 7 * z, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * z; ctx.stroke();
       if (z > .5) lakeSpots.push({x: h.x, y: h.y + 10 * z + 9}); }
     ctx.globalAlpha = .7; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * cam.z; for (let i = 0; i < 3; i++){ const a = toScreen(lx - 1.6 + i * .9, ly - .3 - i * .5), b = toScreen(lx - .9 + i * .9, ly - 1 - i * .5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } ctx.globalAlpha = 1;
   } else if (z.feat === 'gems' || z.feat === 'aurora' || z.feat === 'candy'){
@@ -497,6 +538,95 @@ function drawForest(key, cx, cy, near){
   const z = cam.z * sc, x = cx - s.ax * z, y = cy - s.ay * z + s.ay * (cam.z - z) * .35, w = s.w * z, h = s.h * z;
   if (x > W || y > H || x + w < 0 || y + h < 0) return; ctx.drawImage(c0, x, y, w, h);
 }
+// Ombre de contact douce, un seul canvas 64×32 recopié (pas de shadowBlur).
+const BSH = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 16, 0, 32, 16, 30); g.addColorStop(0, 'rgba(40,32,24,.32)'); g.addColorStop(.45, 'rgba(40,32,24,.16)'); g.addColorStop(1, 'rgba(40,32,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 32); return c; })();
+const PACKED = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 16, 0, 32, 16, 30); g.addColorStop(0, 'rgba(168,182,200,.42)'); g.addColorStop(.5, 'rgba(190,202,216,.18)'); g.addColorStop(1, 'rgba(200,210,224,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 32); return c; })();
+function drawContact(cx, cy, tw, th){
+  const w = Math.max(18, (tw + th) * 11 * cam.z), h = w * .38;
+  ctx.drawImage(PACKED, cx - w * .7, cy - h * .55, w * 1.4, h * 1.3);   // neige tassée (usure) autour du pied
+  ctx.drawImage(BSH, cx - w / 2, cy - h / 2, w, h);
+}
+// neige accumulée sur le faîte / le haut du sprite (tampon précalculé, un dessin, pas de blur)
+const SNOWCAP = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 28; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 4, 0, 26); g.addColorStop(0, 'rgba(255,255,252,.95)'); g.addColorStop(.45, 'rgba(236,244,250,.7)'); g.addColorStop(1, 'rgba(236,244,250,0)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(4, 16); x.quadraticCurveTo(16, 2, 32, 6); x.quadraticCurveTo(48, 2, 60, 16); x.lineTo(56, 22); x.quadraticCurveTo(32, 10, 8, 22); x.closePath(); x.fill();
+  return c; })();
+const ICE_GLINT = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
+  const g = x.createLinearGradient(8, 8, 120, 56); g.addColorStop(0, 'rgba(180,210,235,0)'); g.addColorStop(.4, 'rgba(255,240,210,.5)'); g.addColorStop(.58, 'rgba(200,225,245,.28)'); g.addColorStop(1, 'rgba(180,210,235,0)');
+  x.fillStyle = g; x.beginPath(); x.ellipse(64, 32, 60, 26, -.2, 0, 7); x.fill(); return c; })();
+// textures bois / pierre (tampons, puis cuites une fois dans le sprite : 0 coût par trame ensuite)
+const WOOD_TEX = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#c8a47a'; x.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 8; i++){
+    x.fillStyle = i % 2 ? 'rgba(92,52,24,.28)' : 'rgba(150,90,40,.14)'; x.fillRect(i * 8, 0, 7, 64);
+    x.strokeStyle = 'rgba(60,30,12,.2)'; x.lineWidth = 1; x.beginPath(); x.moveTo(i * 8 + 3, 0);
+    for (let y = 0; y <= 64; y += 8) x.lineTo(i * 8 + 3 + Math.sin(y * .28 + i) * 1.1, y); x.stroke();
+  } return c; })();
+const STONE_TEX = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#9aa0a8'; x.fillRect(0, 0, 64, 64);
+  const cells = [[0,0,22,18],[20,2,24,16],[42,0,22,20],[0,16,18,22],[16,18,28,20],[42,18,22,18],[0,36,24,16],[22,36,20,20],[40,34,24,18],[4,50,28,14],[30,52,22,12],[50,50,14,14]];
+  for (let i = 0; i < cells.length; i++){ const [a,b,w,h] = cells[i], k = 100 + (i * 17 % 30);
+    x.fillStyle = `rgba(${k},${k-4},${k-10},.4)`; x.fillRect(a + 1, b + 1, w - 2, h - 2);
+    x.strokeStyle = 'rgba(40,40,46,.28)'; x.lineWidth = 1; x.strokeRect(a + .5, b + .5, w - 1, h - 1);
+  } return c; })();
+const MAT = {santa:'wood',sawmill:'wood',letters:'wood',bakery:'wood',workshop:'wood',theater:'wood',library:'wood',stable:'wood',orders:'wood',cabin:'wood',
+  storage:'stone',mill:'stone',foundry:'stone',mine:'stone',icewell:'stone',station:'stone'};
+const MAT_ON = /[?&]mat=1/.test(location.search);
+function matKey(o){
+  const k = spriteKey(o), mat = MAT_ON ? MAT[o.type] : null;
+  if (!mat || o.wild || o.build || o.up) return k;
+  const mk = k + '@m'; if (SPR[mk]) return mk;
+  const s = SPR[k]; if (!s || !s.canvas || s.canvas.complete === false || (s.canvas.naturalWidth === 0 && !s.canvas.width)) return k;
+  const src = s.canvas, w = src.naturalWidth || src.width, h = src.naturalHeight || src.height; if (!w || !h) return k;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.drawImage(src, 0, 0);
+  // grain seulement sur les murs (bande médiane), pas sur le toit enneigé
+  x.save(); x.beginPath(); x.rect(0, h * .38, w, h * .42); x.clip();
+  x.globalCompositeOperation = 'multiply'; x.globalAlpha = .16;
+  const tex = mat === 'wood' ? WOOD_TEX : STONE_TEX;
+  for (let yy = 0; yy < h; yy += 64) for (let xx = 0; xx < w; xx += 64) x.drawImage(tex, xx, yy, 64, 64);
+  x.restore();
+  const rec = {canvas: c, w: s.w, h: s.h, ax: s.ax, ay: s.ay, win: s.win, sm: s.sm};
+  SPR[mk] = rec;
+  // ImageBitmap comme les sprites d'origine : le canvas plein rés. est trop lent en rendu logiciel
+  if (window.createImageBitmap) createImageBitmap(c).then(b => { rec.canvas = b; }).catch(() => {});
+  return mk;
+}
+function drawSnowCap(o, c){
+  const s = SPR[spriteKey(o)]; if (!s) return;
+  const z = cam.z, w = s.w * z * .72, h = Math.max(7, s.h * z * .18);
+  const x = c.x - w / 2, y = c.y - s.ay * z - h * .15;
+  if (x > W || y > H || x + w < 0 || y + h < 0) return;
+  const bk = (B(o) || {}).kind; ctx.globalAlpha = o.wild || bk === 'deco' ? .7 : .85;
+  ctx.drawImage(SNOWCAP, x, y, w, h); ctx.globalAlpha = 1;
+}
+const PRINT = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 20; const x = c.getContext('2d');
+  const boot = (ox, oy) => { const g = x.createRadialGradient(ox, oy, 0, ox, oy, 6); g.addColorStop(0, 'rgba(150,164,180,.45)'); g.addColorStop(1, 'rgba(150,164,180,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(ox, oy, 4.2, 2.6, -.3, 0, 7); x.fill(); };
+  boot(11, 9); boot(20, 12); return c; })();
+function drawPrints(){
+  if (lite || plainGround || cam.z < .4) return;
+  const z = cam.z;
+  ctx.save();
+  for (const o of S.objs){
+    if (o.type !== 'path') continue;
+    const h = Math.abs((o.x * 13 + o.y * 7) | 0) % 6; if (h === 0 || h === 3) continue;
+    const steps = 1 + (h % 2);
+    for (let s = 0; s < steps; s++){
+      const c = toScreen(o.x + .22 + (h % 2) * .2 + s * .18, o.y + .28 + (h % 3) * .08 + s * .16);
+      if (c.x < -24 || c.x > W + 24 || c.y < -24 || c.y > H + 24) continue;
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate((h - 2 + s) * .18);
+      ctx.globalAlpha = .28 - s * .06; ctx.drawImage(PRINT, -10 * z, -6 * z, 20 * z, 12 * z);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+const SPARK = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d');
+  const g = x.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(.35, 'rgba(255,240,200,.5)'); g.addColorStop(1, 'rgba(255,230,180,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 16, 16);
+  x.strokeStyle = 'rgba(255,255,240,.85)'; x.lineWidth = 1; x.beginPath(); x.moveTo(8, 2); x.lineTo(8, 14); x.moveTo(2, 8); x.lineTo(14, 8); x.stroke();
+  return c; })();
+
 function drawSprite(key, cx, cy, alpha = 1){
   const s = SPR[key]; if (!s) return;
   // positions alignées sur les pixels de l'écran : pas de flou de rééchantillonnage
@@ -553,7 +683,10 @@ function draw(){
   }
   // allées : posées au sol, avant tout le reste
   // triées de l'arrière vers l'avant : le pavé de devant recouvre toujours le bord de celui de derrière (avant : ordre de pose → pavés qui se chevauchaient)
+  // mode déplacer : un liseré blanc au sol sous tout ce qu'on peut attraper
+  if (moveMode) for (const o of S.objs){ if (o === ghost?.move) continue; const ob = B(o); diamond(o.x, o.y, ob.w, ob.h, 'rgba(255,255,255,.16)', 'rgba(255,255,255,.85)'); }
   for (const o of S.objs.filter(o => o.type === 'path' && ghost?.move !== o).sort((a, b) => a.x + a.y - b.x - b.y || a.x - b.x)) drawObj(o);
+  drawPrints();   // traces de pas stables sur certaines allées, sprite précalculé
   for (const o of S.objs){
     const b = B(o);
     if (ghost?.move === o || o.type === 'path') continue;
@@ -572,33 +705,55 @@ function draw(){
       if (Math.abs(o.x + ob.w / 2 - ghost.x - b.w / 2) > 9 || Math.abs(o.y + ob.h / 2 - ghost.y - b.h / 2) > 9) continue;
       ctx.save(); ctx.setLineDash([6, 5]); diamond(o.x - g, o.y - g, ob.w + 2 * g, ob.h + 2 * g, 'rgba(255,170,40,.10)', 'rgba(230,140,20,.55)'); ctx.restore(); }
     ghostTop = () => {   // dessiné PAR-DESSUS tout : avant, le fantôme se cachait derrière la Maison ou un grand bâtiment (on ne voyait ni le vert ni le rouge)
-      for (const c of pc.cells) diamond(c.x, c.y, 1, 1, c.s === 'ok' ? 'rgba(80,220,100,.42)' : c.s === 'gap' ? 'rgba(255,165,40,.55)' : 'rgba(255,60,60,.5)', null);
-      diamond(ghost.x, ghost.y, b.w, b.h, null, pc.ok ? '#2fae48' : '#d81f33');
+      if (moveMode){ // petite grille autour de la cible, pour viser une case
+        const x0 = ghost.x - 2, y0 = ghost.y - 2, x1 = ghost.x + b.w + 2, y1 = ghost.y + b.h + 2;
+        for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) diamond(x, y, 1, 1, 'rgba(255,255,255,.05)', 'rgba(255,255,255,.22)');
+      }
+      for (const c of pc.cells) diamond(c.x, c.y, 1, 1, c.s === 'ok' ? 'rgba(80,220,100,.5)' : c.s === 'push' ? 'rgba(240,196,80,.5)' : c.s === 'gap' ? 'rgba(255,165,40,.55)' : 'rgba(255,60,60,.55)', null);
+      diamond(ghost.x, ghost.y, b.w, b.h, null, pc.ok ? '#1f8a3a' : '#b01424');
       const c = toScreen(ghost.x + b.w / 2, ghost.y + b.h / 2); drawSprite(ghost.move ? spriteKey(ghost.move) : T.isUpgradable(b) ? `b:${ghost.type}:1` : 'b:' + ghost.type, c.x, c.y, .8); }; }
   items.sort((a, b) => a.d - b.d);   // pour des empreintes carrées, le centre suffit (vérifié : aucun cas inversé)
   for (const it of items) it.f();
   // DA v7g : perspective atmosphérique — un seul voile (64×64 calculé une fois, étiré) posé PAR-DESSUS les sprites : le haut de l'écran (le lointain) est un peu plus froid, plus clair et moins saturé ; lueur chaude du soleil bas en haut à gauche. Coût : un seul dessin, comme le ciel v7f qu'il remplace.
-  if (!plainGround){ if (!skyG){ skyG = document.createElement('canvas'); skyG.width = skyG.height = 64; const c = skyG.getContext('2d'); const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(207,224,242,.26)'); g.addColorStop(.22, 'rgba(207,224,242,.15)'); g.addColorStop(.5, 'rgba(207,224,242,.04)'); g.addColorStop(.75, 'rgba(207,224,242,0)'); g.addColorStop(1, 'rgba(255,217,160,.04)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); const r = c.createRadialGradient(5, -3, 0, 5, -3, 48); r.addColorStop(0, 'rgba(255,217,160,.13)'); r.addColorStop(1, 'rgba(255,217,160,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); } ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(skyG, 0, 0, W, H); ctx.restore(); }
+  if (!plainGround){ if (!skyG){ skyG = document.createElement('canvas'); skyG.width = skyG.height = 64; const c = skyG.getContext('2d'); const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(207,224,242,.26)'); g.addColorStop(.22, 'rgba(207,224,242,.15)'); g.addColorStop(.5, 'rgba(207,224,242,.04)'); g.addColorStop(.75, 'rgba(207,224,242,0)'); g.addColorStop(1, 'rgba(255,217,160,.04)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); const r = c.createRadialGradient(5, -3, 0, 5, -3, 48); r.addColorStop(0, 'rgba(255,217,160,.13)'); r.addColorStop(1, 'rgba(255,217,160,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); /* brume lointaine : bande douce en haut (le lointain), calculée une fois */ const m = c.createLinearGradient(0, 0, 0, 30); m.addColorStop(0, 'rgba(226,236,248,.22)'); m.addColorStop(.5, 'rgba(226,236,248,.10)'); m.addColorStop(1, 'rgba(226,236,248,0)'); c.fillStyle = m; c.fillRect(0, 0, 64, 28); } ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(skyG, 0, 0, W, H); ctx.restore(); }
   chimSmoke();   // v7h : après le voile, sinon il la blanchit au point de la rendre invisible
   if (ghost && ghostTop) ghostTop(); ghostTop = null;
   drawDrop();
   ambiance();
+  lumDa7();   // lueurs de jour (fenêtres v7 + lampadaires) — ?lum=0 coupe
   // noms des bâtiments, puis indicateurs au-dessus
-  { const hr = $('#hud2')?.getBoundingClientRect(); hudBottom = hr ? hr.bottom : 0; }
-  labels = []; labelMiss = []; labelZones = [...document.querySelectorAll('#quest2, #hqch:not([hidden]), #sideR > button:not([hidden]), #sideL2 > button:not([hidden])')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({left: r.left - 8, right: r.right + 8, top: r.top - 6, bottom: r.bottom + 16}));
+  if (performance.now() - (labelZonesAt || 0) > 250){
+    const hr = $('#hud2')?.getBoundingClientRect(); hudBottom = hr ? hr.bottom : 0;
+    const tb = $('#tabbar')?.getBoundingClientRect(); dockTop = tb && tb.height ? tb.top : H - 100;
+    labelZones = [...document.querySelectorAll('#quest2, #hqch:not([hidden]), #sideR > button:not([hidden]), #sideL2 > button:not([hidden])')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({left: r.left - 8, right: r.right + 8, top: r.top - 6, bottom: r.bottom + 16}));
+    labelZonesAt = performance.now();
+  }
+  labels = []; labelMiss = [];
   const inCine = document.body.classList.contains('cine');
+  const modalUp = (() => { const m = document.getElementById('modal'); return m && !m.hidden; })();
   // DA v7 lisibilité : les bulles sont posées d'abord et réservent leur place, puis les étiquettes se casent autour, puis les « ! » (avant : une bulle pouvait cacher une étiquette)
-  { const tb = $('#tabbar')?.getBoundingClientRect(); dockTop = tb && tb.height ? tb.top : H - 100; }
-  if (!inCine){ bangs = 0; maxN = 0; bangQ = []; hintRects = []; for (const o of [...S.objs].sort((a, b) => (B(b).kind === 'hq') - (B(a).kind === 'hq'))) drawHint(o);
-  for (const o of [...S.objs].sort((a, b) => (PRIO[B(b).kind] || 0) - (PRIO[B(a).kind] || 0))) plate(o);
+  // v98 : pas d'étiquettes par-dessus un modal (photos MC Colomb : « Sc… » coupé derrière « Bravo ! »)
+  if (!inCine && !modalUp){ bangs = 0; maxN = 0; bangQ = []; hintRects = []; for (const o of [...S.objs].sort((a, b) => (B(b).kind === 'hq') - (B(a).kind === 'hq'))) drawHint(o);
+  labeledTypes = new Set();
+  for (const o of [...S.objs].sort((a, b) => (hasPlateAction(b) - hasPlateAction(a)) || ((selObj === b) - (selObj === a)) || ((hoverObj === b) - (hoverObj === a)) || (PRIO[B(b).kind] || 0) - (PRIO[B(a).kind] || 0))) plate(o);
   lakeLabels();
   for (const [x, y] of bangQ) bang(x, y); }
   lakeSpots = [];
   drawSleigh();
   // neige qui tombe
   // DA v7 lisibilité : moins de flocons (selon la taille de l'écran : 16 à 40 au lieu de 70), plus petits et plus légers (point 4 du Chef)
-  ctx.fillStyle = 'rgba(255,255,255,.6)';
-  if (!lite){ const nf = Math.round(Math.max(16, Math.min(40, W * H / 24000))); for (let i = 0; i < nf; i++){ const f = flakes[i]; ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.s * 1.15, 0, 7); ctx.fill(); } }
+  if (!lite){ const nf = Math.round(Math.max(16, Math.min(40, W * H / 24000))); ctx.globalAlpha = .7; for (let i = 0; i < nf; i++){ const f = flakes[i], r = f.s * 1.6; ctx.drawImage(FLAKE, f.x * W - r, f.y * H - r, r * 2, r * 2); }
+    const now = performance.now(); ctx.globalCompositeOperation = 'screen'; let sn = 0;
+    for (const o of S.objs){
+      if (o.type !== 'path' && o.type !== 'lantern' && o.type !== 'lampdd' && o.type !== 'xtreed' && o.type !== 'tree' && o.type !== 'gifts') continue;
+      const h = Math.abs((o.x * 19 + o.y * 11) | 0) % 7; if (h > 2) continue;
+      const c = toScreen(o.x + .35 + (h % 3) * .12, o.y + .3 + (h % 2) * .1);
+      if (c.x < -8 || c.x > W + 8 || c.y < -8 || c.y > H + 8) continue;
+      const a = .14 + .32 * (0.5 + 0.5 * Math.sin(now / 520 + o.x * 1.3 + o.y)), r = (2.6 + (h % 3)) * Math.max(.7, cam.z);
+      ctx.globalAlpha = a; ctx.drawImage(SPARK, c.x - r, c.y - r, r * 2, r * 2);
+      if (++sn >= 14) break;
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   // vignette : bords légèrement assombris, le regard va au centre
   ctx.drawImage(vignette(), 0, 0, W, H);
   drawFx(fxDt);
@@ -615,7 +770,7 @@ function applyWide(){
   const w = innerWidth, h = innerHeight, wide = w >= 700, us = !wide && w < 380 ? Math.min(uiSize, 1.04) : uiSize, z = (wide ? Math.max(.62, Math.min(1.6, w / 700, h / 760)) : 1) * us, r = document.documentElement.style;
   r.setProperty('--uis', us);
   document.body.classList.toggle('short', wide && h < 560);
-  document.body.classList.toggle('wide', wide); r.setProperty('--uiz', z.toFixed(3)); labelZoom = wide ? Math.max(1, Math.min(1.35, z)) : 1; r.setProperty('--sheeth', Math.round(Math.min(h / z - 36, 880)) + 'px'); r.setProperty('--hudw', Math.round(Math.min(w / z - 120, 720)) + 'px');
+  document.body.classList.toggle('wide', wide); r.setProperty('--uiz', z.toFixed(3)); labelZoom = wide ? Math.max(1, Math.min(1.22, z)) : 1; /* v100 : plus petites, pour ne plus tout couvrir */ r.setProperty('--sheeth', Math.round(Math.min(h / z - 36, 880)) + 'px'); r.setProperty('--hudw', Math.round(Math.min(w / z - 120, 720)) + 'px');
 }
 applyWide(); addEventListener('resize', applyWide);
 const HOUR_FORCE = +Q.get('heure') || null;
@@ -628,6 +783,49 @@ function nightLevel(){
   return {n: 1, dusk: 0};
 }
 const WARM = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,214,140,.9)'); g.addColorStop(.4, 'rgba(255,170,70,.35)'); g.addColorStop(1, 'rgba(255,150,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
+// DA v7 passe 07 (Design & 3D) — lumières « Noël jeu vidéo » de JOUR (la nuit, ambiance() fait déjà le travail).
+// Fenêtres : petite lueur chaude (screen, alpha ≤ 0,22) ; lampadaires : halo de tête + flaque chaude ovale au sol.
+// Tout est dessiné avec des sprites précalculés (WARM, POOL) : 2 drawImage par fenêtre/lampadaire visibles, pas de shadowBlur.
+const LUM_OFF = /[?&]lum=0/.test(location.search);
+const POOL = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 48; const x = c.getContext('2d'); x.setTransform(1, 0, 0, .5, 0, 0); const g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, 'rgba(255,196,120,.55)'); g.addColorStop(.5, 'rgba(255,176,96,.22)'); g.addColorStop(1, 'rgba(255,160,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96); return c; })();
+// tampon 1/2 résolution : toutes les lueurs y sont posées en source-over, puis un seul « screen » sur le canvas
+// (beaucoup moins cher que 1 mode « screen » par vitre, surtout sans carte graphique)
+let lumBuf = null, lumBufW = 0, lumBufH = 0, lumX = null;
+function lumDa7(){
+  if (LUM_OFF || lite || plainGround) return;
+  const {n} = nightLevel(); const k = Math.max(0, 1 - n / .55); if (k <= 0) return;   // reste doux au crépuscule, s'efface la nuit
+  const z = cam.z, t = performance.now();
+  const bw = Math.max(1, W >> 1), bh = Math.max(1, H >> 1), s = bw / W;
+  if (!lumBuf || lumBufW !== bw || lumBufH !== bh){ lumBuf = document.createElement('canvas'); lumBuf.width = bw; lumBuf.height = bh; lumX = lumBuf.getContext('2d'); lumBufW = bw; lumBufH = bh; }
+  lumX.setTransform(1, 0, 0, 1, 0, 0); lumX.clearRect(0, 0, bw, bh); lumX.imageSmoothingEnabled = true;
+  // 1) flaques ambrées au sol sous les lampadaires (multiply : visible sur la neige claire, sans halo blanc)
+  // v102 : en journée (k = 1 à 15 h) les lueurs sont un peu plus visibles, toujours douces (dégradé WARM)
+  const day = n < .15, pk = day ? .78 : .62, lk = day ? .72 : .55, wk = day ? .68 : .50, pr = day ? 48 : 40, lr = day ? 21 : 18, wr = day ? 18 : 15;
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';
+  for (const o of S.objs){
+    if (o.type !== 'lantern' && o.type !== 'lampdd') continue;
+    const c = toScreen(o.x + .5, o.y + .5); if (c.x < -80 || c.x > W + 80 || c.y < -80 || c.y > H + 40) continue;
+    ctx.globalAlpha = pk * k; ctx.drawImage(POOL, c.x - pr * z, c.y - 12 * z, pr * 2 * z, 32 * z);
+  }
+  ctx.restore();
+  // 2) halos de fenêtres et de lampes, regroupés dans le tampon puis un seul « screen »
+  for (const o of S.objs){
+    if (o.wild || o.build) continue;
+    if (o.type === 'lantern' || o.type === 'lampdd'){
+      const c = toScreen(o.x + .5, o.y + .5); if (c.x < -60 || c.x > W + 60 || c.y < -80 || c.y > H + 40) continue;
+      const r = lr * z, f = .94 + Math.sin(t / 1100 + o.x) * .06;
+      lumX.globalAlpha = lk * k; lumX.drawImage(WARM, (c.x - r * f) * s, (c.y - 36 * z - r * f) * s, r * 2 * f * s, r * 2 * f * s);
+      continue;
+    }
+    const spr = SPR[spriteKey(o)], win = spr && spr.win; if (!win || !win.length) continue;
+    const rc = objScreenRect(o); if (rc.cx < -80 || rc.cx > W + 80 || rc.top > H || rc.top + rc.height < 0) continue;
+    const r = wr * z;
+    for (const [fx, fy] of win){ const x = rc.left + rc.width * fx, y = rc.top + rc.height * fy, f = .94 + Math.sin(t / 900 + x) * .06; lumX.globalAlpha = wk * k; lumX.drawImage(WARM, (x - r * f) * s, (y - r * f) * s, r * 2 * f * s, r * 2 * f * s); }
+  }
+  lumX.globalAlpha = 1;
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 1; ctx.drawImage(lumBuf, 0, 0, W, H); ctx.restore();
+}
+
 // où sont les fenêtres sur l'image de chaque bâtiment (fractions largeur, hauteur) — mesuré sur les rendus
 const WINDOWS = {santa: [[.27, .55], [.47, .6], [.73, .5]], cabin: [[.32, .58], [.6, .62]], workshop: [[.35, .6], [.65, .55]], letters: [[.45, .6]], bakery: [[.42, .62]], mill: [[.4, .6]], orders: [[.45, .6]], stable: [[.4, .6]], storage: [[.45, .62]], theater: [[.45, .55]]};
 // DA v7j : fumée de cheminée — fins panaches clairs (blanc bleuté #E6ECF4 → #B8C4D4, alpha 0,25 à 0,4), jamais plus sombres que la neige.
@@ -636,42 +834,75 @@ const WINDOWS = {santa: [[.27, .55], [.47, .6], [.73, .5]], cabin: [[.32, .58], 
 // Si une bulle de bâtiment couvre la cheminée, pas de fumée pour ce bâtiment (plutôt que de la faire partir à côté). Sans état : calculée depuis l'heure.
 const PUFF = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); const g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(230,236,244,1)'); g.addColorStop(.5, 'rgba(214,223,234,.8)'); g.addColorStop(1, 'rgba(184,196,212,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c; })();
 const SMOKE_MAX = 90, SMOKE_N = () => 7;
+// v101 : sur téléphone, tampon 1/2 rés. mis à jour 1 trame sur 2 (si la caméra ne bouge pas), 3 bouffées, plafond 20.
+let smBuf = null, smW = 0, smH = 0, smX = null, smFrame = 0, smCam = '', smList = null, smListN = -1;
+function chimneyList(){
+  if (smList && smListN === S.objs.length) return smList;
+  smList = [];
+  for (const o of S.objs){ if (o.wild || o.build || o.up) continue; const s = SPR[spriteKey(o)]; if (s && s.sm) smList.push(o); }
+  smListN = S.objs.length; return smList;
+}
 function chimSmoke(){
-  // coupée sur téléphone (mesuré : coût au-delà de 3 %) ; « ?fumee=1 » la force, « ?fumee=0 » la coupe
-  if (lite || plainGround || cam.z < .45 || /[?&]fumee=0/.test(location.search) || (W < 600 && !/[?&]fumee=1/.test(location.search))) return;
-  const t = performance.now() / 1000, N = SMOKE_N(), z = cam.z; let n = 0;
-  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  for (const o of S.objs){
-    if (o.wild || o.build || o.up) continue; const s = SPR[spriteKey(o)]; if (!s || !s.sm) continue;
+  // « ?fumee=0 » coupe ; « ?fumee=1 » force le mode PC (plus de bouffées) même sur téléphone
+  if (lite || plainGround || cam.z < .45 || /[?&]fumee=0/.test(location.search)) return;
+  const force = /[?&]fumee=1/.test(location.search), phone = W < 600 && !force;
+  const key = cam.x.toFixed(2) + ',' + cam.y.toFixed(2) + ',' + cam.z.toFixed(3) + ',' + W + 'x' + H;
+  if (phone && smBuf && smCam === key && (smFrame++ & 1)){
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(smBuf, 0, 0, W, H); ctx.restore(); return;
+  }
+  smFrame++;
+  const bw = phone ? Math.max(1, W >> 1) : W, bh = phone ? Math.max(1, H >> 1) : H, sc = bw / W;
+  if (!smBuf || smW !== bw || smH !== bh){ smBuf = document.createElement('canvas'); smBuf.width = bw; smBuf.height = bh; smX = smBuf.getContext('2d'); smW = bw; smH = bh; }
+  smX.setTransform(1, 0, 0, 1, 0, 0); smX.clearRect(0, 0, bw, bh);
+  const t = performance.now() / 1000, N = phone ? 3 : SMOKE_N(), z = cam.z, cap = phone ? 20 : SMOKE_MAX; let n = 0;
+  for (const o of chimneyList()){
+    const s = SPR[spriteKey(o)]; if (!s || !s.sm) continue;
     const rc = objScreenRect(o); if (rc.left > W + 40 || rc.left + rc.width < -40 || rc.top > H || rc.top < -120 * z) continue;
     for (const [fx, fy] of s.sm){
       const x0 = rc.left + rc.width * fx, y0 = rc.top + rc.height * fy, seed = (o.x * 7.3 + o.y * 3.1) % 1;
-      if (hintRects.some(h => x0 > h.left - 4 && x0 < h.right + 4 && y0 > h.top - 30 * z && y0 < h.bottom + 4)) continue;   // cachée sous une bulle : on n'invente pas un départ ailleurs
+      if (hintRects.some(h => x0 > h.left - 4 && x0 < h.right + 4 && y0 > h.top - 30 * z && y0 < h.bottom + 4)) continue;
       for (let i = 0; i < N; i++){
-        if (n++ >= SMOKE_MAX){ ctx.restore(); return; }
+        if (n++ >= cap) break;
         const p = (t / 4.2 + i / N + seed) % 1, r = (3.5 + 13 * p) * z;
-        const a = .4 * Math.min(1, p * 6) * Math.pow(1 - p, .8);   // apparaît au ras du conduit, s'efface en montant (max 0,4)
+        const a = .4 * Math.min(1, p * 6) * Math.pow(1 - p, .8);
         if (a <= .01) continue;
         const wob = Math.sin(t * 1.1 + i * 1.9 + seed * 6) * 1.6 * z * p;
-        ctx.globalAlpha = a; ctx.drawImage(PUFF, x0 + p * p * 20 * z + wob - r, y0 - 2 * z - p * 62 * z - r, r * 2, r * 2);
+        smX.globalAlpha = a; smX.drawImage(PUFF, (x0 + p * p * 20 * z + wob - r) * sc, (y0 - 2 * z - p * 62 * z - r) * sc, r * 2 * sc, r * 2 * sc);
       }
     }
+    if (n >= cap) break;
   }
-  ctx.restore();
+  smX.globalAlpha = 1; smCam = key;
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(smBuf, 0, 0, W, H); ctx.restore();
+}
+// voile de 15 h 30 : centre un peu doré, bords à peine plus frais — lumineux, pas éclatant, pas terne
+let afternoon = null, afternoonW = 0, afternoonH = 0;
+function afternoonVeil(){
+  if (afternoon && afternoonW === W && afternoonH === H) return afternoon;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(46, 14, 4, 32, 28, 50);
+  g.addColorStop(0, 'rgba(255,224,160,.16)');
+  g.addColorStop(.4, 'rgba(255,214,170,.06)');
+  g.addColorStop(1, 'rgba(50,60,90,.08)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  afternoon = c; afternoonW = W; afternoonH = H; return c;
 }
 function ambiance(){
-  const {n, dusk} = nightLevel(); if (n <= 0 && dusk <= 0) return;
+  const {n, dusk} = nightLevel();
+  const h = HOUR_FORCE ?? (new Date().getHours() + new Date().getMinutes() / 60);
   ctx.save();
+  if (n <= 0 && dusk <= 0 && h >= 10 && h < 16 && !document.getElementById('vdp-grade-css')){ ctx.globalAlpha = 1; ctx.drawImage(afternoonVeil(), 0, 0, W, H); }
+  if (n <= 0 && dusk <= 0){ ctx.restore(); return; }
   if (dusk > 0){ ctx.globalAlpha = dusk * .1; ctx.fillStyle = '#ff9a6c'; ctx.fillRect(0, 0, W, H); }
   if (n > 0){ ctx.globalAlpha = n * .07; ctx.fillStyle = '#3a4a9a'; ctx.fillRect(0, 0, W, H); }   // à peine bleuté : le jeu reste lumineux même le soir   // nuit douce : le village garde ses couleurs
   if (n > .3){
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, (n - .3) / .4);
     for (const o of S.objs){
       if (o.wild) continue;
-      if (o.type === 'lantern'){ const c = toScreen(o.x + .5, o.y + .5), r = 34 * cam.z; ctx.drawImage(WARM, c.x - r, c.y - 34 * cam.z - r, r * 2, r * 2); ctx.drawImage(WARM, c.x - r * 1.6, c.y - r * .8, r * 3.2, r * 1.6); continue; }
-      const win = WINDOWS[o.type]; if (!win || o.build) continue;
+      if (o.type === 'lantern' || o.type === 'lampdd'){ const c = toScreen(o.x + .5, o.y + .5), r = 40 * cam.z; ctx.drawImage(WARM, c.x - r, c.y - 36 * cam.z - r, r * 2, r * 2); ctx.drawImage(WARM, c.x - r * 1.7, c.y - r * .85, r * 3.4, r * 1.7); continue; }
+      const win = (SPR[spriteKey(o)] && SPR[spriteKey(o)].win) || WINDOWS[o.type]; if (!win || o.build) continue;
       const rc = objScreenRect(o); if (rc.cx < -80 || rc.cx > W + 80 || rc.top > H || rc.top + rc.height < 0) continue;
-      const r = 16 * cam.z;
+      const r = 18 * cam.z;
       for (const [fx, fy] of win){ const x = rc.left + rc.width * fx, y = rc.top + rc.height * fy, f = .85 + Math.sin(performance.now() / 700 + x) * .15; ctx.drawImage(WARM, x - r * f, y - r * f, r * 2 * f, r * 2 * f); }
     }
   }
@@ -686,7 +917,7 @@ function vignette(){ // calculée une fois en petite taille, puis étirée (dég
 }
 // Étiquettes : jamais coupées au bord de l'écran, jamais sous la barre du haut, les boutons de droite ou la barre du bas,
 // et jamais l'une sur l'autre (la première posée gagne : bâtiments d'abord, terrains réservés ensuite).
-let labels = [], labelMiss = [], labelZones = [], bangs = 0, maxN = 0, hintRects = [], bangQ = [], dockTop = 0;
+let labels = [], labelMiss = [], labelZones = [], labelZonesAt = 0, bangs = 0, maxN = 0, hintRects = [], bangQ = [], dockTop = 0;
 // DA v7 lisibilité (point 3 du Chef) : si la première place est prise (autre étiquette, bulle, bouton), on essaie dessous, au-dessus, à gauche, à droite,
 // au lieu de ne rien afficher (c'est ce qui faisait disparaître « Bureau des lettres ») ; jamais coupée au bord, jamais sous les barres
 // Claude 25/11 (test v7k) : 4 places de plus, toujours collées au bâtiment (plus haut sur son pied, un peu plus bas, un peu plus à gauche ou à droite) : le Four à biscuits perdait son nom quand une bulle voisine occupait les 6 premières
@@ -703,46 +934,79 @@ function labelSpot(x0, y0, w, h, spots = SPOTS){
   }
   return null;
 }
-// « Pêche » au lac gelé : même règle que les noms de bâtiments (après les bulles, jamais dessous, jamais coupée), même style
+// Étiquettes v98 : dessinées une seule fois dans un canvas (ombre cuite), puis recopiées.
+// Plus de shadowBlur à chaque trame (très coûteux en rendu logiciel, surtout avec labelZoom 1,12).
+// Style sobre (bordeaux, laiton, sapin) à la place du pilule noire et du rond jaune.
+const LABEL_CACHE = new Map();
+function makeLabel(name, lv){
+  const key = (lv == null ? 't:' : 'l:') + name + '\0' + (lv || '');
+  let hit = LABEL_CACHE.get(key); if (hit) return hit;
+  const off = document.createElement('canvas'), x = off.getContext('2d');
+  x.font = '600 10px Fredoka, sans-serif';
+  const tw = x.measureText(name).width, hasLv = lv != null && lv !== '', w0 = Math.ceil(tw + (hasLv ? 26 : 14)), h0 = 16;
+  const pad = 5, sc = 2; // 2×, puis étiré : l'ombre est nette sans shadowBlur à chaque trame
+  off.width = (w0 + pad * 2) * sc; off.height = (h0 + pad * 2 + 2) * sc;
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+  const cx = pad + w0 / 2, cy = pad + h0 / 2;
+  x.shadowColor = 'rgba(20,12,6,.35)'; x.shadowBlur = 4; x.shadowOffsetY = 1;
+  const g = x.createLinearGradient(0, cy - h0 / 2, 0, cy + h0 / 2);
+  g.addColorStop(0, '#7a3a32'); g.addColorStop(.55, '#5c2a24'); g.addColorStop(1, '#3e1e18');
+  x.fillStyle = g; x.beginPath(); x.roundRect(cx - w0 / 2, cy - h0 / 2, w0, h0, 4); x.fill();
+  x.shadowColor = 'transparent'; x.shadowBlur = 0;
+  x.strokeStyle = '#d4b36a'; x.lineWidth = 1; x.stroke();
+  if (hasLv){
+    const bx = cx - w0 / 2 + 9, by = cy;
+    x.fillStyle = '#2f5a38'; x.beginPath(); x.roundRect(bx - 5.5, by - 5.5, 11, 11, 3); x.fill();
+    x.strokeStyle = '#d4b36a'; x.lineWidth = .8; x.stroke();
+    x.fillStyle = '#f7edd8'; x.font = '400 9px "Lilita One", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(lv), bx, by + .5);
+    x.fillStyle = '#f7edd8'; x.font = '600 10px Fredoka, sans-serif'; x.textAlign = 'left'; x.fillText(name, cx - w0 / 2 + 18, cy + .5);
+  } else {
+    x.fillStyle = '#f7edd8'; x.font = '600 10px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, cx, cy + .5);
+  }
+  hit = {cv: off, w0, h0, pad}; LABEL_CACHE.set(key, hit); return hit;
+}
+function blitLabel(name, lv, at, ls){
+  const L = makeLabel(name, lv), w = (L.w0 + L.pad * 2) * ls, h = (L.h0 + L.pad * 2 + 2) * ls;
+  ctx.drawImage(L.cv, at.x - w / 2, at.y - h / 2, w, h);
+}
 let lakeSpots = [];
-const LAKE_SPOTS = [[0, 0], [0, -36], [-1, 0], [1, 0], [-1, -14], [1, -14], [0, 18]];   // sous le trou, au-dessus, à gauche, à droite (deux hauteurs), un peu plus bas : toujours sur le lac
+const LAKE_SPOTS = [[0, 0], [0, -36], [-1, 0], [1, 0], [-1, -14], [1, -14], [0, 18]];
 function lakeLabels(){
+  if (cam.z < .7 && !(hoverObj && hoverObj.type === 'icewell')) return;
+  let shown = 0;
   for (const s of lakeSpots){
     if (s.x < -60 || s.x > W + 60 || s.y < -20 || s.y > H + 20) continue;
-    ctx.font = '600 11px Fredoka, sans-serif'; const w0 = ctx.measureText('Pêche').width + 16, h0 = 18, ls = labelZoom;
-    const at = labelSpot(s.x, s.y, w0 * ls, h0 * ls, LAKE_SPOTS); if (!at) continue;
-    ctx.save(); ctx.translate(at.x, at.y); ctx.scale(ls, ls);
-    ctx.shadowColor = 'rgba(10,14,30,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-    ctx.fillStyle = 'rgba(14,18,38,.9)'; ctx.beginPath(); ctx.roundRect(-w0 / 2, -h0 / 2, w0, h0, 5); ctx.fill(); ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Pêche', 0, .5); ctx.textBaseline = 'alphabetic';
-    ctx.restore();
+    const L = makeLabel('Pêche', null), ls = labelZoom, w = L.w0 * ls, h = L.h0 * ls;
+    const at = labelSpot(s.x, s.y, w, h, LAKE_SPOTS); if (!at) continue;
+    blitLabel('Pêche', null, at, ls); if (++shown >= 1) break;
   }
 }
 const PRIO = {hq: 9, orders: 8, craft: 7, stable: 6, prod: 5, storage: 4, fun: 3};
 const PLATE = new Set(['hq', 'prod', 'storage', 'craft', 'orders', 'stable', 'fun']);
 const LABEL_RIGHT = new Set(['workshop']);
+let hoverObj = null, labeledTypes = new Set();
+function hasPlateAction(o){
+  const b = B(o);
+  if (o.job && o.job.end <= now()) return true;
+  if (b.kind === 'prod' && ripe(o)) return true;
+  if (b.kind === 'craft' && craftDone(o).length) return true;
+  if (b.kind === 'orders' && S.orders.some(od => od.items && T.has(S, od.items))) return true;
+  if (b.kind === 'hq' && T.sackReady(S) && S.lvl >= 2 && !tuto.active()) return true;
+  return false;
+}
 function plate(o){
-  const b = B(o); if (!PLATE.has(b.kind) || cam.z < .5 || o.build) return;
-  // DA v6 (TEST) : l'étiquette de l'atelier passe sur son côté droit (elle cachait le cadeau posé au pied, avis de Claude 17/11 18:16:30)
+  const b = B(o); if (!PLATE.has(b.kind) || cam.z < .45 || o.build) return;
+  const focus = selObj === o || hoverObj === o, zoom = cam.z >= .95, act = hasPlateAction(o);
+  if (!focus && !zoom && !act) return;
+  if (!focus && !zoom && labeledTypes.has(o.type)) return;   // pas de doublons du même nom
   const rt = LABEL_RIGHT.has(o.type), p = rt ? toScreen(o.x + b.w, o.y + b.h * .3) : toScreen(o.x + b.w, o.y + b.h);
   if (p.x < -100 || p.x > W + 100 || p.y < -40 || p.y > H + 40) return;
-  // étiquette discrète au pied du bâtiment : pastille de niveau dorée + nom en police fine (comme Bid Master)
   const label = b.name, lv = String(o.lv || 1);
-  ctx.font = '600 11px Fredoka, sans-serif'; const tw = ctx.measureText(label).width, w0 = tw + 30, h0 = 18;
-  // DA v7 lisibilité : sur grand écran (1920×1080…), l'étiquette grandit comme le reste de l'interface (avant : 11 px sur un écran de 1920, trop petit)
-  const ls = labelZoom, w = w0 * ls, h = h0 * ls;
-  // DA v7 lisibilité (point 2 du Chef) : posée juste SOUS le pied du bâtiment (avant : 10 px dedans, collée au mur et aux lutins), fond plus opaque et liseré clair
+  const L = makeLabel(label, lv), ls = labelZoom * (focus || act ? 1 : .92), w = L.w0 * ls, h = L.h0 * ls;
   const at = labelSpot(rt ? p.x + w * .35 : p.x, p.y + 6 * ls, w, h); if (!at){ labelMiss.push([label, Math.round(p.x), Math.round(p.y)]); return; }
-  ctx.save(); ctx.translate(at.x, at.y); ctx.scale(ls, ls); { const w = w0, h = h0;
-  ctx.shadowColor = 'rgba(10,14,30,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-  ctx.fillStyle = 'rgba(14,18,38,.9)'; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 5); ctx.fill(); ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = '#ffc93a'; ctx.beginPath(); ctx.arc(-w / 2 + 10, 0, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#7a4a05'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = '#3a2208'; ctx.font = '400 9.5px "Lilita One", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lv, -w / 2 + 10, .5);
-  ctx.fillStyle = '#fff'; ctx.font = '600 11px Fredoka, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, -w / 2 + 21, .5); }
-  ctx.restore();
+  blitLabel(label, lv, at, ls); labeledTypes.add(o.type);
 }
+
 const isOpen = (cx, cy) => S.chunks.includes(`${cx},${cy}`);
 const isNextToOpen = (cx, cy) => isOpen(cx - 1, cy) || isOpen(cx + 1, cy) || isOpen(cx, cy - 1) || isOpen(cx, cy + 1);
 let hudBottom = 0;
@@ -782,8 +1046,15 @@ function drawObj(o){
   let sx = 1, sy = 1;
   if (age >= 0 && age < .45){ const k = Math.sin(age / .45 * Math.PI * 2.5) * (1 - age / .45); sx = 1 + k * .07; sy = 1 - k * .09; }
   else if (o.job || (B(o).kind === 'craft' && (o.q || []).some(j => j.end > now()))){ const k = Math.sin(t / 260 + o.x) * .012; sx = 1 - k; sy = 1 + k; }
-  if (sx !== 1 || sy !== 1){ ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sx, sy); ctx.translate(-c.x, -c.y); drawSprite(spriteKey(o), c.x, c.y); ctx.restore(); }
-  else drawSprite(spriteKey(o), c.x, c.y);
+  const foot = toScreen(o.x + b.w / 2, o.y + b.h / 2);
+  if (b && !['deco','path'].includes(b.kind) && cam.z > .35) drawContact(foot.x, foot.y + 4 * cam.z, b.w, b.h);
+  else if (b && (b.kind === 'deco' || o.wild) && cam.z > .7 && (Math.abs((o.x * 13 + o.y * 7) | 0) % 2 === 0)){ const w = Math.max(12, (b.w + b.h) * 7 * cam.z), h = w * .35; ctx.globalAlpha = .4; ctx.drawImage(BSH, foot.x - w / 2, foot.y + 4 * cam.z - h / 2, w, h); ctx.globalAlpha = 1; }
+  const hv = Math.abs((o.x * 13 + o.y * 7) | 0), vs = (b.kind === 'deco' || o.wild) ? .96 + (hv % 5) * .012 : 1;
+  sx *= vs; sy *= vs;
+  const sk = MAT_ON ? matKey(o) : spriteKey(o);
+  if (sx !== 1 || sy !== 1){ ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sx, sy); ctx.translate(-c.x, -c.y); drawSprite(sk, c.x, c.y); ctx.restore(); }
+  else drawSprite(sk, c.x, c.y);
+  if (cam.z > .5 && !o.build && b.kind !== 'path' && !o.wild && b.kind !== 'deco') drawSnowCap(o, c);
   if (o.up && !o.build) scaffold(o);
   else if (GLOWS[o.type] && cam.z > .4 && working(o)) bldGlow(o);
   // chantier : étincelles des marteaux
@@ -812,8 +1083,8 @@ function bang(x, y){
   for (let n = 0; n < 4 && labels.some(r => x + 14 > r.L && x - 14 < r.R && y + 14 > r.T && y - 14 < r.B); n++) y -= 24;
   const s = Math.min(1.15, Math.max(.8, cam.z)), k = 1 + Math.sin(performance.now() / 220) * .06;
   ctx.save(); ctx.translate(x, y); ctx.scale(s * k, s * k);
-  ctx.fillStyle = '#e8262e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = '400 15px "Lilita One", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, 1);
+  ctx.fillStyle = '#6b1420'; ctx.strokeStyle = '#c4a15a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f3e6cf'; ctx.font = '400 15px "Lilita One", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, 1);
   ctx.restore();
 }
 
@@ -938,10 +1209,10 @@ function drawPetW(){
 }
 function moveElves(dt){
   for (const e of elves){
-    if (!e.route?.length){ e.walk = false; e.wait -= dt; if (e.wait <= 0){ e.route = route(e.x, e.y) || []; e.wait = 1.5 + Math.random() * 4; } continue; }
+    if (!e.route?.length){ e.walk = false; e.wait -= dt; e.idle = (e.idle || 0) + dt; if (e.idle > 2.4 && Math.random() < dt * .4){ e.dir = (e.dir || 0) + 1 & 3; e.idle = 0; } if (e.wait <= 0){ e.route = route(e.x, e.y) || []; e.wait = .5 + Math.random() * 2.2; } continue; }
     const [tx, ty] = e.route[0], dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
     if (d < .02){ e.route.shift(); continue; }
-    const st = Math.min(d, dt * .85); e.x += dx / d * st; e.y += dy / d * st; e.phase = (e.phase || 0) + st;
+    const st = Math.min(d, dt * 1.08); e.x += dx / d * st; e.y += dy / d * st; e.phase = (e.phase || 0) + st;
     if (Math.abs(dx) > .01 || Math.abs(dy) > .01) e.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
     e.walk = true;
   }
@@ -963,7 +1234,7 @@ const ready = k => { const x = SPR[k]; return x && x.canvas && x.canvas.complete
 const CSH = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); const g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(59,79,115,.8)'); g.addColorStop(.5, 'rgba(59,79,115,.55)'); g.addColorStop(1, 'rgba(59,79,115,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c; })();
 function contactShadow(x, y, rx, k = 1){ const ry = rx * .4; ctx.globalAlpha = k; ctx.drawImage(CSH, x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = 1; }
 function drawElf(e){ const c = toScreen(e.x, e.y), ot = M.skinState(S).elves, suf = ot === 'classic' ? '' : '@' + ot; let s = (suf && ready(`elf:${e.v}${suf}`)) || elfSprites[e.v], bob = 0;
-  if (e.walk){ const kf = `elfw:${e.v}:${e.dir || 0}:${Math.floor(e.phase * 9) % 8}`, f = (suf && ready(kf + suf)) || SPR[kf]; if (f && f.canvas && f.canvas.complete !== false) s = f; else bob = Math.abs(Math.sin(performance.now() / 120)) * 3; }
+  if (e.walk){ const kf = `elfw:${e.v}:${e.dir || 0}:${Math.floor(e.phase * 9) % 8}`, f = (suf && ready(kf + suf)) || SPR[kf]; if (f && f.canvas && f.canvas.complete !== false) s = f; else bob = Math.abs(Math.sin(performance.now() / 120)) * 3; } else bob = Math.sin(performance.now() / 420 + e.x) * 1.6;
   contactShadow(c.x + 5 * cam.z, c.y + 4 * cam.z, 18 * cam.z * (1 - bob * .03), 1 - bob * .06);   // décalée bas-droite comme les ombres DA, sous les pieds
   ctx.drawImage(s.canvas, c.x - s.ax * cam.z, c.y - s.ay * cam.z - bob, s.w * cam.z, s.h * cam.z);
   // certains lutins portent une caisse au-dessus de la tête quand ils marchent
@@ -1009,6 +1280,9 @@ cv.addEventListener('pointerdown', e => {
   const o = objAt(e.clientX, e.clientY);
   drag = {mode: 'pan', sx: e.clientX, sy: e.clientY, moved: 0, obj: o};
   if (ghost){ const t = toTile(e.clientX, e.clientY), b = BUILDINGS[ghost.type]; if (t.x >= ghost.x - .5 && t.x <= ghost.x + b.w + .5 && t.y >= ghost.y - .5 && t.y <= ghost.y + b.h + .5) drag.mode = 'ghost'; return; }
+  // mode déplacer : on attrape l'objet sous le doigt (ou la souris) et il suit, à l'endroit exact où on l'a saisi
+  if (moveMode && o){ const t = toTile(e.clientX, e.clientY); ghost = {type: o.type, x: o.x, y: o.y, move: o, live: 1, ox: t.x - o.x, oy: t.y - o.y}; drag.mode = 'live'; bounceAt.set(o, performance.now()); sfx.tap(); updateMoveUI(); return; }
+  if (moveMode) return;
   // glisser le doigt sur plusieurs bâtiments prêts : on récolte tout d'un coup (comme les champs de Township)
   if (o && ripe(o)){ drag.mode = 'harvest'; drag.done = new Set([o]); collectBld(o); }
 });
@@ -1018,16 +1292,25 @@ addEventListener('pointermove', e => {
   if (drag.mode === 'pinch' && ptrs.size === 2){ const [a, b] = [...ptrs.values()]; cam.z = Math.max(.45, Math.min(1.5, drag.z0 * Math.hypot(a.x - b.x, a.y - b.y) / drag.d0)); return; }
   drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.mode === 'pan'){ glide = null; cam.x -= dx / cam.z; cam.y -= dy / cam.z; clampCam(); return; }
+  if (drag.mode === 'live' && ghost){ const t = toTile(e.clientX, e.clientY), nx = Math.round(t.x - ghost.ox), ny = Math.round(t.y - ghost.oy); if (nx !== ghost.x || ny !== ghost.y){ ghost.x = nx; ghost.y = ny; updateMoveUI(); } edgePan(e.clientX, e.clientY); return; }
   if (drag.mode === 'ghost'){ const t = toTile(e.clientX, e.clientY), b = BUILDINGS[ghost.type]; ghost.x = Math.round(t.x - b.w / 2); ghost.y = Math.round(t.y - b.h / 2); updateGhostUI(); return; }
   if (drag.mode === 'harvest'){ const o = objAt(e.clientX, e.clientY); if (o && ripe(o) && !drag.done.has(o)){ drag.done.add(o); collectBld(o); } }
 });
 const endPtr = e => {
   ptrs.delete(e.pointerId); if (!drag || ptrs.size) return;
   const d = drag; drag = null;
-  if (d.mode === 'pan' && d.moved < 10 && e.type === 'pointerup') tap(d.obj, {x: e.clientX, y: e.clientY});
+  if (d.mode === 'live') return dropLive(e.type === 'pointerup');
+  if (d.mode === 'pan' && d.moved < 10 && e.type === 'pointerup' && !moveMode) tap(d.obj, {x: e.clientX, y: e.clientY});
 };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); cam.z = Math.max(.45, Math.min(1.5, cam.z * (1 - e.deltaY * .001))); }, {passive: false});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' || drag || moveMode || panel || ghost) return;
+  const o = objAt(e.clientX, e.clientY);
+  hoverObj = (o && PLATE.has(B(o).kind)) ? o : null;
+}, {passive: true});
+cv.addEventListener('pointerleave', () => { hoverObj = null; });
+
 function clampCam(){ const c = iso(T.MAP / 2, T.MAP / 2), r = T.MAP * TW * .45; cam.x = Math.max(c.x - r, Math.min(c.x + r, cam.x)); cam.y = Math.max(c.y - r * .5 - 200, Math.min(c.y + r * .5 + 200, cam.y)); }
 
 /* ---------- cadeaux tombés du traîneau : à ramasser sur la carte ---------- */
@@ -1153,7 +1436,7 @@ function closeSeeds(){}
 
 /* ---------- panneaux ---------- */
 let panel = null, panelArg = null, panelHtml = '', selOrder = 0;
-function openPanel(name, arg){ TR.ev('ecran', {n: name, ...(typeof arg === 'string' ? {a: arg} : {})}); if (name !== 'craft'){ fromOrder = false; wantToy = ''; } closeSeeds(); panel = name; panelArg = arg; panelHtml = ''; document.body.classList.add('sheet-open'); renderPanel(); tutoEv('open:' + name); }
+function openPanel(name, arg){ if (moveMode) setMoveMode(false); TR.ev('ecran', {n: name, ...(typeof arg === 'string' ? {a: arg} : {})}); if (name !== 'craft'){ fromOrder = false; wantToy = ''; } closeSeeds(); panel = name; panelArg = arg; panelHtml = ''; document.body.classList.add('sheet-open'); renderPanel(); tutoEv('open:' + name); }
 function closePanel(){ const was = panel; if (was === 'account' && welcomeWait){ const f = welcomeWait; welcomeWait = null; setTimeout(f, 300); } panel = null; panelHtml = ''; document.body.classList.remove('sheet-open'); selObj = null; if (was) tutoEv('close'); }
 const hd = (small, title) => `<div class="hd"><div class="tt"><small>${small}</small><h2>${title}</h2></div><button class="x" data-a="close" aria-label="Fermer"></button></div>`;
 const need = req => Object.entries(req || {}).map(([k, n]) => `<span class="need ${haveOf(k) >= n ? 'have' : ''}"><img src="${ICON[k]}" alt=""><b>${fmt(haveOf(k))}/${fmt(n)}</b></span>`).join('');
@@ -1197,8 +1480,8 @@ function renderPanel(){
     const F = S.fish || {}, got = T.FISH.filter(f => F[f.k]).length, c = T.baitCost(S), x = T.fishState(S), od = T.fishOdds(S), base = T.FISH_ODDS, pity = T.fishPity(S);
     const bonus = [x.rod ? `Canne niv. ${x.rod}` : '', x.bait > 0 ? `Appâts dorés : ${x.bait} lancers` : '', x.charm > now() ? `Porte-bonheur : <b data-until="${x.charm}"></b>` : '', x.net ? `${x.net} filet${x.net > 1 ? 's' : ''}` : ''].filter(Boolean);
     h = hd(`Carnet : ${got} / ${T.FISH.length} espèces`, 'Pêche sur glace') + `<div class="fishtop"><button class="btn green wide big" data-a="fishcast"><span class="costs">${costChips(c)}</span>Lancer la ligne</button>
-        <p class="meta">Attends la vraie touche, ferre, puis garde la tension dans le <b style="color:#2fae48">vert</b> : maintiens pour remonter, relâche quand il tire.</p></div>
-      <h3>Chances de chaque prise ${oddsBtn('peche')}</h3><div class="fodds">${od.map((v, r) => `<div class="fo" style="--rc:${T.RARITY[r].c}"><b>${String(v).replace('.', ',')} %</b><small>${T.RARITY[r].name}${v !== base[r] && r ? ` <em>(base ${base[r]} %)</em>` : ''}</small></div>`).join('')}</div>
+        <p class="meta">Attends la vraie touche, ferre, puis garde la tension dans le <b style="color:#1c7a33">vert</b> : maintiens pour remonter, relâche quand il tire.</p></div>
+      <h3>Chances de chaque prise ${oddsBtn('peche')}</h3><div class="fodds">${od.map((v, r) => `<div class="fo" style="--rc:${T.RARITY[r].c};--ri:${['#2a3340', '#0d3a7a', '#4a1478', '#5a2800'][r]}"><b>${String(v).replace('.', ',')} %</b><small>${T.RARITY[r].name}${v !== base[r] && r ? ` <em>(base ${base[r]} %)</em>` : ''}</small></div>`).join('')}</div>
       <p class="meta">Plafonds avec bonus : rare ${T.FISH_CAP[1]} %, épique ${T.FISH_CAP[2]} %, légendaire ${T.FISH_CAP[3]} % (jamais plus du double).</p>
       <h3>Garanties</h3><div class="fpity">${[1, 2, 3].map(r => `<div><small>${T.RARITY[r].name} ou mieux</small><div class="bar"><i style="width:${(1 - pity.left[r] / (T.FISH_PITY[r] - 1)) * 100}%;background:${T.RARITY[r].c}"></i></div><b>${pity.left[r] ? `dans ${pity.left[r]} prise${pity.left[r] > 1 ? 's' : ''} au plus` : 'assuré à la prochaine prise !'}</b></div>`).join('')}</div>
       ${bonus.length ? `<p class="fbon">Actif : ${bonus.join(' · ')}</p>` : ''}
@@ -1514,7 +1797,7 @@ function renderPanel(){
   }
   else if (panel === 'info'){
     const o = panelArg, b = B(o);
-    h = hd(b.kind === 'deco' && !o.wild ? `+${b.joy} bonheur` : '', o.wild ? 'Sapin enneigé' : b.name) + `<p>${o.wild ? 'Un sapin de la forêt. Coupe-le pour faire de la place.' : b.kind === 'path' ? 'Une allée du village. Retire-la pour libérer la place.' : b.desc.startsWith('+') ? 'Une décoration rend les lutins plus heureux. Tu peux la déplacer ou la retirer pour faire de la place (un bâtiment posé dessus la range tout seul).' : b.desc}</p><div class="acts">${o.wild ? '' : '<button class="btn blue" data-a="move">Déplacer</button>'}<button class="btn red" data-a="sellobj">${o.wild ? 'Couper' : refund(o) ? `Vendre +${refund(o)} 🪙` : 'Retirer'}</button></div>`;
+    h = hd(b.kind === 'deco' && !o.wild ? `+${b.joy} bonheur` : '', o.wild ? 'Sapin enneigé' : b.name) + `<p>${o.wild ? 'Un sapin de la forêt. Coupe-le pour faire de la place.' : b.kind === 'path' ? 'Une allée du village. Retire-la pour libérer la place.' : b.desc.startsWith('+') ? 'Une décoration rend les lutins plus heureux. Tu peux la déplacer ou la retirer pour faire de la place (un bâtiment posé dessus la range tout seul).' : b.desc}</p><div class="acts"><button class="btn blue" data-a="move">Déplacer</button><button class="btn red" data-a="sellobj">${o.wild ? 'Couper' : refund(o) ? `Vendre +${refund(o)} 🪙` : 'Retirer'}</button></div>`;
   }
   if (h !== panelHtml){ panelHtml = h; $('#sheet').innerHTML = h; }
   for (const n of $('#sheet').querySelectorAll('[data-until]')) n.textContent = fmtTime((+n.dataset.until - now()) / 1000);
@@ -1666,6 +1949,50 @@ $('#sheet').addEventListener('click', e => {
   if (a === 'sellobj'){ const o = panelArg; S.objs = S.objs.filter(x => x !== o); if (o.wild) gainXp(1, null); else S.coins += refund(o); sfx.collect(); toast(o.wild ? 'Sapin coupé' : refund(o) ? `Vendu +${refund(o)} pièces` : 'Retiré'); selObj = null; closePanel(); save(); return; }
 });
 
+/* ---------- mode déplacer : bâtiments, sapins et décors, au doigt ou à la souris ---------- */
+// les positions sont celles des objets eux-mêmes (o.x, o.y) : rien de nouveau dans la sauvegarde
+let moveHist = [];   // derniers déplacements de la session (pas dans la sauvegarde) : pour Annuler
+function setMoveMode(on){
+  if (on && (ghost || tuto.active())) return;
+  moveMode = !!on; document.body.classList.toggle('moving', moveMode); $('#movebar').hidden = !moveMode;
+  if (moveMode){ closePanel(); selObj = null; toast('Glisse ce que tu veux déplacer, puis touche Terminé'); } else if (ghost?.live) ghost = null;
+  updateMoveUI();
+}
+function updateMoveUI(){
+  const sp = $('#movebar span'), un = $('#mv-undo'); if (!sp) return;
+  if (un) un.hidden = !moveHist.length;
+  if (!moveMode) return;
+  if (!ghost?.live){ sp.innerHTML = '<b>Mode déplacer</b>Glisse un bâtiment, un sapin ou un décor'; sp.className = ''; return; }
+  const pc = placeCheck(ghost.type, ghost.x, ghost.y, ghost.move), nm = ghost.move.wild ? 'Sapin' : B(ghost.move).name;
+  sp.innerHTML = `<b>${nm}</b>${pc.ok ? 'Lâche pour poser ici' : pc.why || 'Place impossible ici'}`; sp.className = pc.ok ? 'ok' : 'ko';
+}
+function commitMove(o, nx, ny){
+  const plan = planDisplace(o.type, nx, ny, o);
+  if (plan == null) return false;
+  moveHist.push({o, x: o.x, y: o.y, shifted: plan.map(p => ({o: p.o, x: p.o.x, y: p.o.y}))});
+  if (moveHist.length > 20) moveHist.shift();
+  applyDisplace(plan);
+  o.x = nx; o.y = ny; bounceAt.set(o, performance.now()); sfx.build(); save(); return true;
+}
+function undoMove(){
+  const h = moveHist.pop(); if (!h) return toast('Rien à annuler');
+  if (ghost?.live) dropLive(false);
+  if (h.shifted) for (const s of h.shifted){ s.o.x = s.x; s.o.y = s.y; }
+  h.o.x = h.x; h.o.y = h.y; bounceAt.set(h.o, performance.now()); sfx.tap(); toast('Dernier déplacement annulé'); save(); updateMoveUI();
+}
+function dropLive(commit){
+  const g = ghost; ghost = null; if (!g?.live) return updateMoveUI();
+  const moved = g.x !== g.move.x || g.y !== g.move.y;
+  if (commit && moved && fits(g.type, g.x, g.y, g.move)) commitMove(g.move, g.x, g.y);
+  else if (commit && moved){ sfx.err(); toast(placeCheck(g.type, g.x, g.y, g.move).why || 'Place impossible ici : remis à sa place'); }
+  updateMoveUI();
+}
+// en glissant près du bord de l'écran, la carte défile pour aller plus loin
+function edgePan(x, y){ const m = 46, k = 6 / cam.z; let dx = 0, dy = 0; if (x < m) dx = -k; else if (x > W - m) dx = k; if (y < m + 60) dy = -k; else if (y > H - m - 80) dy = k; if (dx || dy){ cam.x += dx; cam.y += dy; clampCam(); } }
+$('#b-move').addEventListener('click', () => { sfx.tap(); setMoveMode(!moveMode); });
+$('#mv-done').addEventListener('click', () => { sfx.tap(); setMoveMode(false); save(); });
+$('#mv-undo')?.addEventListener('click', () => { sfx.tap(); undoMove(); });
+
 /* ---------- placement d'un nouveau bâtiment ---------- */
 function startPlace(type, lot){
   const why = T.buildBlock(S, type); if (why){ sfx.err(); return why === 'Ressources insuffisantes' ? showMissing(T.upCost(type, 1), `Construire : ${BUILDINGS[type].name}`, () => startPlace(type, lot)) : toast(why); }
@@ -1684,7 +2011,7 @@ function showGhostUI(){ document.body.classList.add('placing'); $('#placebar').h
 function updateGhostUI(){ const ok = fits(ghost.type, ghost.x, ghost.y, ghost.move); $('#pb-ok').disabled = !ok; const w = $('#pb-why'); if (w){ const why = ok ? '' : placeCheck(ghost.type, ghost.x, ghost.y, ghost.move).why || 'Place impossible ici'; w.textContent = why; w.hidden = !why; } }
 $('#pb-ok').addEventListener('click', () => {
   if (!ghost || !fits(ghost.type, ghost.x, ghost.y, ghost.move)) return;
-  if (ghost.move){ clearUnder(ghost.type, ghost.x, ghost.y, ghost.move); ghost.move.x = ghost.x; ghost.move.y = ghost.y; }
+  if (ghost.move){ commitMove(ghost.move, ghost.x, ghost.y); }
   else {
     const b = BUILDINGS[ghost.type], tok = S.tokens?.[ghost.type] > 0, cost = tok ? {} : T.upCost(ghost.type, 1), why = T.buildBlock(S, ghost.type);
     if (why){ sfx.err(); return toast(why); }
@@ -2090,19 +2417,19 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pageshow', e => { if (e.persisted) reloadWhenCalm(() => { saveLock = true; location.reload(); }); });
 // on ne recharge jamais au milieu d'une action : seulement quand aucune fenêtre, bataille, cinématique ni placement n'est en cours
-const calm = () => !inBattle() && !panel && $('#modal').hidden && !ghost && !document.body.classList.contains('placing');
+const calm = () => !inBattle() && !panel && $('#modal').hidden && !ghost && !moveMode && !document.body.classList.contains('placing');
 let pendingReload = null; function reloadWhenCalm(fn){ pendingReload = fn; if (calm()){ pendingReload = null; fn(); } }
 setInterval(() => { if (pendingReload && calm()){ const f = pendingReload; pendingReload = null; f(); } }, 800);
 try { const c = JSON.parse(sessionStorage.getItem('vdp-cam') || 'null'); if (c){ sessionStorage.removeItem('vdp-cam'); Object.assign(cam, c); } } catch(e){}
 /* ---------- mise à jour automatique : l'app de l'écran d'accueil garde parfois l'ancienne version ---------- */
-const GAME_V = 96;
+const GAME_V = 103;
 async function checkUpdate(){
   try { const r = await fetch(VER.href + '?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
     if (j.v > GAME_V){ const k = 'vdp-upd-' + j.v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); save();
       reloadWhenCalm(async () => { toast('Mise à jour du jeu…');
         if ('caches' in window) for (const c of await caches.keys()) await caches.delete(c);
         const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update().catch(() => {});
-        setTimeout(() => location.replace(location.pathname + '?v=' + j.v), 600); }); } } catch(e){}
+        setTimeout(() => { const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u); }, 600); }); } } catch(e){}
 }
 setTimeout(checkUpdate, 2500); setInterval(checkUpdate, 5 * 60e3);
 /* ---------- diagnostic d'affichage (pour trouver un bug qu'on ne voit que sur un téléphone précis) ---------- */
@@ -2598,7 +2925,7 @@ function fishOffer(why){
   const x = T.fishState(S), long = x.since[1] >= 4;
   if (!long && why === 'early') return '';
   const k = why === 'break' || why === 'escape' ? 'net' : 'bait', it = T.FISH_SHOP[k];
-  return `<div class="fx-offer"><b>${it.name}</b><small>${it.desc}</small><button class="btn gold sm" data-x="buy:${k}" data-price="${it.stars}">${it.stars} ⭐</button></div>`;
+  return `<div class="fx-offer"><div class="fx-offer-txt"><b>${it.name}</b><small>${it.desc}</small></div><button class="btn gold sm" data-x="buy:${k}" data-price="${it.stars}">${it.stars} ⭐</button></div>`;
 }
 function fishBuy(k, quiet){
   const it = T.FISH_SHOP[k], x = T.fishState(S); if (!it) return '';
@@ -3008,13 +3335,13 @@ try { if (sessionStorage.getItem('vdp-welcome')){ sessionStorage.removeItem('vdp
 if (!S.fixParcel77 && (S.lvl || 1) >= 3){ S.fixParcel77 = 1; (S.parcels ||= []).unshift(1); save(); setTimeout(() => toast('Un colis rare t’a été rendu (bug des colis corrigé)'), 2600); }
 setTimeout(() => { $('#intro').classList.add('hide'); document.body.classList.add('playing'); setTimeout(() => $('#intro')?.remove(), 700); legalGate(() => gateWelcome(() => { if (tuto.active()){ const BACK = {5: 4, 7: 6, 9: 8, 10: 8}; if (BACK[S.tuto]) S.tuto = BACK[S.tuto]; if (!S.tuto && !S.introSeen) setTimeout(() => cinema(INTRO, () => { S.introSeen = 1; save(); setTimeout(() => tuto.start(), 500); }, 'Le Village du Pôle'), 600); else setTimeout(() => tuto.start(), 700); } }));}, 400);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__v2 = {get S(){ return S; }, fits, placeCheck, get elves(){ return elves; }, get petW(){ return petW; }, get ghost(){ return ghost; }, get audio(){ return {actx, master, musicBus, musicOn}; }, startPlace: (t, x, y) => { ghost = {type: t, x, y}; showGhostUI(); }, get glide(){ return glide; }, get hold(){ return tutoHold - performance.now(); }, reminders: () => { armReminders(); const n = remindT.length; clearReminders(); return n; }, notify, cam, SPR, openPanel, tuto, screen: toScreen, centerOn, ICON, hud, gainXp, T, ripe, autoCollect, get autoT(){ return autoT; }, get labels(){ return labels; }, get labelMiss(){ return labelMiss; }, get hintRects(){ return hintRects; }};
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__v2 = {get S(){ return S; }, fits, placeCheck, planDisplace, commitMove, get elves(){ return elves; }, get petW(){ return petW; }, get ghost(){ return ghost; }, get moveMode(){ return moveMode; }, setMoveMode, get audio(){ return {actx, master, musicBus, musicOn}; }, startPlace: (t, x, y) => { ghost = {type: t, x, y}; showGhostUI(); }, get glide(){ return glide; }, get hold(){ return tutoHold - performance.now(); }, reminders: () => { armReminders(); const n = remindT.length; clearReminders(); return n; }, notify, cam, SPR, openPanel, tuto, screen: toScreen, centerOn, ICON, hud, gainXp, T, ripe, autoCollect, get autoT(){ return autoT; }, get labels(){ return labels; }, get labelMiss(){ return labelMiss; }, get hintRects(){ return hintRects; }};
 // sauvegarde : ouvrir un fichier
 document.addEventListener('change', e => { if (e.target.id !== 'loadfile' || !e.target.files?.[0]) return; e.target.files[0].text().then(saveLoad); });
 if (DEV) window.__pan = (x, y) => panTo(x, y);
 addEventListener('keydown', e => {
   if (e.target.closest?.('input, textarea')) return;
-  if (e.key === 'Escape'){ if (!$('#modal').hidden){ $('#modal').querySelector('[data-m="ok"], [data-m="no"], [data-m]')?.click(); } else if (ghost) $('#pb-no').click(); else if (panel) closePanel(); else $('#moreBox').hidden = true; return; }
+  if (e.key === 'Escape'){ if (!$('#modal').hidden){ $('#modal').querySelector('[data-m="ok"], [data-m="no"], [data-m]')?.click(); } else if (ghost?.live) dropLive(false); else if (moveMode) setMoveMode(false); else if (ghost) $('#pb-no').click(); else if (panel) closePanel(); else $('#moreBox').hidden = true; return; }
   if (panel || !$('#modal').hidden || document.body.classList.contains('cine') || document.getElementById('mg')) return;
   const k = e.key.toLowerCase(), st = 60 / cam.z, d = {arrowleft: [-st, 0], q: [-st, 0], a: [-st, 0], arrowright: [st, 0], d: [st, 0], arrowup: [0, -st], z: [0, -st], w: [0, -st], arrowdown: [0, st], s: [0, st]}[k];
   if (d){ glide = null; cam.x += d[0]; cam.y += d[1]; clampCam(); e.preventDefault(); return; }

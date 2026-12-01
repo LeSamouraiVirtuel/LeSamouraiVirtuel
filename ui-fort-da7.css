@@ -1,0 +1,36 @@
+/* ui-fort-da7.css — DA v7 passe 07 (Design & 3D, 25.11.2026) : écran principal « plus fort » (demande de Yannis du 25/11 21:00).
+   À charger APRÈS ui-da7.css. Même règle : couleurs, fonds, ombres seulement — aucune taille, marge, bordure ou police changée.
+   Retirer la balise <link> = retour exact à ui-da7.css. */
+
+/* boutons ronds latéraux : émail ivoire bombé + lunette laiton */
+#sideR button,#sideL2 button{
+  background:radial-gradient(circle at 50% 26%,#fffdf8 0,#f3ecdc 48%,#dcc9a0 86%,#c2a873 100%);
+  border-color:#efdcab;
+  box-shadow:0 0 0 1.5px #9c7743,0 0 0 3px #4a3418,inset 0 2px 2px rgba(255,255,255,.85),inset 0 -4px 6px rgba(110,78,36,.30),0 4px 0 1px rgba(40,24,10,.45),0 7px 10px rgba(10,16,30,.30);
+}
+#sideR small,#sideL2 small,#sideR.side small{
+  background:linear-gradient(180deg,#45484e,#1d1e21)!important;border-color:rgba(226,198,140,.7)!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);
+}
+/* pilules ressources : fer forgé en relief (biseau haut clair, arête basse sombre, filet laiton) */
+#hud2 .res.pill{
+  background:linear-gradient(180deg,#54575d 0,#34363b 42%,#222327 58%,#18191c 100%);
+  border-color:rgba(226,198,140,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.5),0 0 0 1px #0d0e10,0 2px 3px rgba(0,0,0,.45);
+}
+#hud2 .res.pill b{text-shadow:0 1px 0 #000,0 0 2px rgba(0,0,0,.6)}
+#xpbar{border-color:#0d0e10;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 1px rgba(226,198,140,.4),0 2px 3px rgba(0,0,0,.4)}
+/* barre du bas : bois noyer bien visible, filet laiton en relief, onglet actif éclairé */
+#tabbar{
+  background:
+    linear-gradient(180deg,rgba(255,236,200,.16),rgba(255,236,200,0) 26%,rgba(0,0,0,0) 62%,rgba(14,7,2,.42)) 0 14px/100% calc(100% - 14px) no-repeat,
+    url(ui-bois-fort-da7.webp) 0 14px/320px calc(100% - 14px) repeat-x,
+    linear-gradient(180deg,rgba(0,0,0,0) 0 21%,#6a4426 21%);
+}
+#tabbar::before{background:linear-gradient(180deg,#f0d9a0,#b08a4c 55%,#6e5129);box-shadow:0 1px 0 rgba(10,5,2,.7),0 -1px 0 rgba(255,240,200,.25)}
+#tabbar b{color:#fff3dc;text-shadow:0 1px 0 #1a0d05,0 0 2px rgba(10,5,2,.8)}
+#tabbar button.on{background:radial-gradient(ellipse 62% 75% at 50% 100%,rgba(255,206,130,.34),rgba(255,206,130,0))}
+#tabbar small{background:linear-gradient(180deg,#45484e,#1d1e21);box-shadow:0 0 0 1px rgba(226,198,140,.55)}
+
+/* v98 : conserver la graisse de la barre du bas (Design ne change que couleur et ombre) */
+#tabbar b{font-weight:400;-webkit-text-stroke:0}

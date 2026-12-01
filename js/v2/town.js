@@ -640,7 +640,7 @@ export function spotFree(s, type, x, y, ignore){
   return true;
 }
 /** Ancien village trop serré : on écarte les bâtiments depuis la Maison et on garde une case libre autour de chacun. */
-/** Allées, décorations ou sapins coincés sous un bâtiment (anciens villages) : on les retire. */
+/** Allées, décorations ou sapins coincés sous un bâtiment : les allées restent, les décors et sapins sont poussés à côté (jamais retirés). */
 /** Deux bâtiments qui se chevauchent (ou collés sans l'espace minimum) : le second part à la place libre la plus proche. */
 export function fixOverlaps(s){
   const blds = s.objs.filter(isBld), placed = []; let moved = 0;
@@ -658,9 +658,27 @@ export function fixOverlaps(s){
   }
   return moved;
 }
+function overlaps(ax, ay, aw, ah, bx, by, bw, bh){ return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }
+function parkLoose(s, o, blds){
+  const ob = BUILDINGS[o.type], okTile = (x, y) => x >= 0 && y >= 0 && x < MAP && y < MAP && s.chunks.includes(`${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`);
+  const taken = (x, y) => {
+    for (const p of blds){ const pb = BUILDINGS[p.type]; if (overlaps(x, y, ob.w, ob.h, p.x, p.y, pb.w, pb.h)) return true; }
+    for (const q of s.objs){ if (q === o) continue; const qb = BUILDINGS[q.type]; if (overlaps(x, y, ob.w, ob.h, q.x, q.y, qb.w, qb.h)) return true; }
+    return false;
+  };
+  for (let r = 1; r <= 14; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++){
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const nx = o.x + dx, ny = o.y + dy; let ok = true;
+    for (let i = 0; i < ob.w; i++) for (let j = 0; j < ob.h; j++) if (!okTile(nx + i, ny + j)) ok = false;
+    if (ok && !taken(nx, ny)){ o.x = nx; o.y = ny; return true; }
+  }
+  return false;   // on laisse l'objet en place plutôt que de le perdre
+}
 export function clearUnder(s){
+  // v100 : plus aucune suppression. Les allées restent sous le bâtiment ; décors et sapins sont poussés à côté.
   const blds = s.objs.filter(isBld);
-  s.objs = s.objs.filter(o => isBld(o) || !blds.some(p => { const pb = BUILDINGS[p.type], ob = BUILDINGS[o.type]; return o.x < p.x + pb.w && o.x + ob.w > p.x && o.y < p.y + pb.h && o.y + ob.h > p.y; }));
+  const under = o => !isBld(o) && BUILDINGS[o.type].kind !== 'path' && blds.some(p => { const pb = BUILDINGS[p.type], ob = BUILDINGS[o.type]; return overlaps(o.x, o.y, ob.w, ob.h, p.x, p.y, pb.w, pb.h); });
+  for (const o of s.objs.filter(under)) parkLoose(s, o, blds);
 }
 export function spaceOut(s){
   if (s.spaced >= 2) return false; s.spaced = 2;
@@ -681,9 +699,9 @@ export function spaceOut(s){
     if (best){ o.x = best[0]; o.y = best[1]; }
     placed.push(o);
   }
-  // ce qui est sous un bâtiment (sapins sauvages, décor offert, allées) disparaît
-  const under = o => placed.some(p => { const pb = BUILDINGS[p.type], ob = BUILDINGS[o.type]; return o.x < p.x + pb.w && o.x + ob.w > p.x && o.y < p.y + pb.h && o.y + ob.h > p.y; });
-  s.objs = s.objs.filter(o => isBld(o) || !under(o));
+  // v100 : on ne fait plus disparaître ce qui est sous un bâtiment
+  const under = o => !isBld(o) && BUILDINGS[o.type].kind !== 'path' && placed.some(p => { const pb = BUILDINGS[p.type], ob = BUILDINGS[o.type]; return overlaps(o.x, o.y, ob.w, ob.h, p.x, p.y, pb.w, pb.h); });
+  for (const o of s.objs.filter(under)) parkLoose(s, o, placed);
   return true;
 }
 
@@ -1315,7 +1333,12 @@ export const FISH_SHOP = {
   charm: {name: 'Porte-bonheur', stars: 60, min: 30, b: [2, 1.5, .5], desc: '30 min : +2 pts rare, +1,5 pt épique, +0,5 pt légendaire'},
   net: {name: 'Filet', stars: 20, n: 1, desc: 'La prochaine prise ne peut pas s’échapper ni casser la ligne'},
 };
-export function fishState(s){ s.fishx ||= {rod: 0, bait: 0, charm: 0, net: 0, since: [0, 0, 0, 0], casts: 0}; return s.fishx; }
+export function fishState(s){
+  const x = s.fishx ||= {};
+  for (const k of ['rod', 'bait', 'charm', 'net', 'casts']) x[k] = Math.max(0, +x[k] || 0);
+  x.since = Array.from({length: 4}, (_, i) => Math.max(0, +(x.since?.[i]) || 0));
+  return x;
+}
 /** Chances actuelles [commun, rare, épique, légendaire] en %, bonus compris, plafonnés. */
 export function fishOdds(s, t = Date.now()){
   const x = fishState(s), o = [...FISH_ODDS], add = [0, 0, 0];

@@ -1,8 +1,21 @@
 // Service worker : le jeu s'installe comme une app et se relance instantanément (même hors ligne).
 // La page est toujours rechargée depuis le réseau si possible (pour recevoir les mises à jour),
 // les modèles 3D, scripts et polices viennent du cache.
-const CACHE = 'vdp-v96';
-self.addEventListener('install', e => self.skipWaiting());
+const CACHE = 'vdp-v103';
+const PRECACHE = [
+  './ui-da7.css',
+  './ui-bois-da7.webp',
+  './ui-givre-da7.webp',
+  './ui-fort-da7.css',
+  './ui-bois-fort-da7.webp',
+  './grade-da7.js',
+  './assets/pack/windows-v7.json'
+];
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(PRECACHE);
+  self.skipWaiting();
+})()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
   await self.clients.claim();
